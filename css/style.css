@@ -1,12 +1,12 @@
 /* Đào Sâu: giao diện. Một bảng màu tối (dưới lòng đất) cho cả chế độ sáng và tối. */
 :root{color-scheme:dark;--bg:#1b110c;--ink:#f6ead8;--mute:#c9b49a;--gold:#f2b632;--gem:#6fe3e1;--red:#ff6b4a;--card:#26180f;--line:#4a3222}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:min(100vh,1600px);display:flex;flex-direction:column}
 h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0}
 a{color:var(--gem)}
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gem);outline-offset:2px}
-header{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,32px);background:#120b07;border-bottom:4px solid #5b3a22;position:relative;z-index:2}
+header{flex:none;display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,32px);background:#120b07;border-bottom:4px solid #5b3a22;position:relative;z-index:2}
 header h1{font-size:clamp(26px,4vw,34px);color:var(--gold);display:flex;align-items:center;gap:6px}
 header h1 .emo{width:38px;height:38px}
 header span.sub{color:var(--mute);font-size:14px}
@@ -14,12 +14,12 @@ header .sp{flex:1}
 .tg{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--gold)}
 .tg .x{display:none}.tg.off{color:var(--mute)}.tg.off .x{display:inline}.tg.off .w{display:none}
 .tg:hover{border-color:var(--gold)}
-main{display:grid;grid-template-columns:minmax(0,clamp(96px,24vw,280px)) minmax(0,1fr);max-width:1240px;margin:0 auto;min-height:calc(100vh - 70px)}
+main{display:grid;grid-template-columns:minmax(0,clamp(96px,24vw,280px)) minmax(0,1fr);max-width:1240px;width:100%;margin:0 auto;flex:1 0 auto;grid-template-rows:minmax(420px,1fr) auto}
 
 /* Giếng mỏ bên trái */
 #shaft{position:relative;overflow:hidden;border-inline-end:4px solid #120b07}
 #shaft.quake{animation:quake .45s}
-#shaft svg{display:block;width:100%;height:100%}
+#shaft svg{display:block;position:absolute;inset:0;width:100%;height:100%}
 #bottomGem{position:absolute;left:50%;bottom:6px;width:clamp(44px,8vw,72px);height:clamp(44px,8vw,72px);transform:translateX(-50%);filter:drop-shadow(0 0 14px #6fe3e1aa);pointer-events:none}
 .bob{animation:bob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .drilling .bob{animation:drill .12s linear infinite}

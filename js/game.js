@@ -8,7 +8,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const norm=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const base=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
 const plain=s=>!/[^a-z0-9 ]/.test(base(s));
-const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất','đá','ngọc','hạt','núi','dãy núi','dãy','đỉnh','lễ hội','hội','bệnh','clb','câu lạc bộ','đội','diễn viên','cầu thủ','game','trò chơi','loạt phim','đồ chơi','hãng xe','kính thiên văn','tàu vũ trụ','vệ tinh','nốt','khủng long'];
+const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất','đá','ngọc','hạt','núi','dãy núi','dãy','đỉnh','lễ hội','hội','bệnh','clb','câu lạc bộ','đội','diễn viên','cầu thủ','game','trò chơi','loạt phim','đồ chơi','hãng xe','kính thiên văn','tàu vũ trụ','vệ tinh','nốt','khủng long','đuôi','file','tệp','định dạng','đại học','trường đại học','trường','học viện','vận động viên','vđv','tay vợt','kỳ thủ','võ sĩ','giải đấu','giải','thương hiệu','vi khuẩn','nấm','diễn viên hollywood'];
 const PRE=PREX.map(norm);
 const clean=s=>s.replace(/\?/g,'').trim();
 for(const p of BANK){p.map=new Map();p.ex=new Map();p.list=p.t.map(l=>l.split(',').map(clean).filter(Boolean));
@@ -144,7 +144,9 @@ function digTo(target){return new Promise(res=>{const from=S.depth;S.depth=targe
   if(now-last>70){last=now;const layer=Math.min(6,Math.floor(d/1000));dust(S.W/2,yOf(d),3,[LAYERS[layer],'#c9b49a','#8a5a3b'])}
   if(k<1)requestAnimationFrame(step);else{const layer=Math.min(6,Math.floor(target/1000));dust(S.W/2,yOf(target),18,layer>=4?['#f2b632','#6fe3e1','#ffffff']:[LAYERS[layer],'#c9b49a']);arrive()}};
  requestAnimationFrame(step)})}
-const shaftRO=new ResizeObserver(()=>drawShaft());shaftRO.observe(shaftEl);
+// Chỉ vẽ lại khi cột đất đổi kích thước thật (lệch từ 2 px), gộp nhiều lần đổi trong một khung hình.
+let shaftRaf=0;const shaftRO=new ResizeObserver(()=>{if(shaftRaf)return;shaftRaf=requestAnimationFrame(()=>{shaftRaf=0;
+ if(Math.abs(shaftEl.clientWidth-(S.W||0))>=2||Math.abs(shaftEl.clientHeight-(S.H||0))>=2||!$('moleBox'))drawShaft()})});shaftRO.observe(shaftEl);
 function resetShaft(d){S.depth=d;place(d);if(mole)mole.set('idle')}
 
 // Đếm số chạy lên
@@ -180,7 +182,7 @@ function ask(){
  show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}${G.mode==='daily'?' · Ngày #'+G.day:''}</span><span id="sec">${TIME} giây</span></div>
  <div class="timer" id="tm"><i id="bar"></i></div>
  <div class="qrow"><span id="face">${E('think','🤔')}</span><h2 class="q">${esc(p.q)}</h2></div>
- <form id="f" autocomplete="off"><div class="ac"><input id="inp" aria-label="Đáp án của bạn" placeholder="${HINT.on?'Gõ đáp án hoặc chọn gợi ý':'Gõ đáp án rồi nhấn Enter'}" maxlength="60" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" autocapitalize="off" autocorrect="off" spellcheck="false"><ul id="sug" class="sug" role="listbox" aria-label="Gợi ý đáp án" hidden></ul></div><button class="b" type="submit">Đào!</button></form>
+ <form id="f" autocomplete="off"><div class="ac"><input id="inp" aria-label="Đáp án của bạn" placeholder="${HINT.on?'Gõ đáp án…':'Gõ đáp án rồi nhấn Enter'}" maxlength="60" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" autocapitalize="off" autocorrect="off" spellcheck="false"><ul id="sug" class="sug" role="listbox" aria-label="Gợi ý đáp án" hidden></ul></div><button class="b" type="submit">Đào!</button></form>
  <div class="msg" id="msg"></div>
  <div class="btns"><button class="b alt" id="skip" type="button">Bỏ qua câu này</button></div>`);
  const inp=$('inp');inp.focus();
@@ -247,7 +249,7 @@ function results(r){
 $('home').onclick=home;
 // ---------- Âm thanh: nút bật/tắt, mở khóa sau lần bấm đầu tiên, tiếng bấm nút ----------
 function paintHint(){const b=$('tgHint');b.setAttribute('aria-pressed',HINT.on);b.classList.toggle('off',!HINT.on);b.title=HINT.on?'Đang bật gợi ý khi gõ':'Đang tắt gợi ý khi gõ'}
-$('tgHint').onclick=()=>{HINT.on=!HINT.on;store.set('daosau:hint',HINT.on);paintHint();const i=$('inp');if(i){i.placeholder=HINT.on?'Gõ đáp án hoặc chọn gợi ý':'Gõ đáp án rồi nhấn Enter';i.dispatchEvent(new Event('focus'));i.focus()}};
+$('tgHint').onclick=()=>{HINT.on=!HINT.on;store.set('daosau:hint',HINT.on);paintHint();const i=$('inp');if(i){i.placeholder=HINT.on?'Gõ đáp án…':'Gõ đáp án rồi nhấn Enter';i.dispatchEvent(new Event('focus'));i.focus()}};
 paintHint();
 function paintAudio(){const S2=window.SFX;if(!S2)return;[['tgSfx',S2.sfx],['tgMusic',S2.music]].forEach(([id,on])=>{const b=$(id);b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)})}
 if(window.SFX){$('tgSfx').onclick=()=>{SFX.setSfx(!SFX.sfx);paintAudio()};$('tgMusic').onclick=()=>{SFX.setMusic(!SFX.music);paintAudio()};paintAudio();
