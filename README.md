@@ -1,6 +1,6 @@
 # Đào Sâu · thử thách mỗi ngày
 
-Trò chơi đố vui tiếng Việt: 7 câu mỗi ngày, mỗi câu 25 giây. Gõ đáp án đúng, càng hiếm càng được nhiều điểm, chuột chũi khoan càng sâu (tối đa 7.000 m).
+Trò chơi đố vui tiếng Việt: 57 câu hỏi thuộc 10 chủ đề, 7 câu mỗi ngày, mỗi câu 25 giây. Gõ đáp án đúng, càng hiếm càng được nhiều điểm, chuột chũi khoan càng sâu (tối đa 7.000 m).
 
 ## Chạy trên máy tính
 
@@ -30,9 +30,10 @@ sau đó vào http://localhost:8000. Sửa file xong thì bấm F5 là thấy th
 Trong `js/data.js`, chép một dòng rồi sửa:
 
 ```js
-{q:'Kể tên một loại bánh',t:['phổ biến nhất','...','...','...','...','hiếm nhất']},
+{c:'Ẩm thực',q:'Kể tên một loại bánh',t:['phổ biến nhất','...','...','...','...','hiếm nhất']},
 ```
 
+- `c` là chủ đề. Dùng lại tên chủ đề có sẵn (Vật lý, Hóa học, Toán học, Phim ảnh, Âm nhạc…) hoặc đặt tên mới, game tự thêm nút chọn chủ đề đó.
 - `t` phải có đúng 6 chuỗi, theo thứ tự Đất thịt → Có một không hai.
 - Dấu phẩy ngăn các đáp án. Dấu `|` ngăn các cách viết khác nhau của cùng một đáp án, ví dụ `dứa|thơm|khóm`.
 

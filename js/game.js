@@ -8,7 +8,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const base=s=>s.toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
 const plain=s=>!/[^a-z0-9 ]/.test(base(s));
-const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận'];
+const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất'];
 const PRE=PREX.map(norm);
 const clean=s=>s.replace(/\?/g,'').trim();
 for(const p of BANK){p.map=new Map();p.ex=new Map();p.list=p.t.map(l=>l.split(',').map(clean).filter(Boolean));
@@ -19,7 +19,11 @@ function look(p,raw){return plain(raw)?find(p.map,norm(raw),PRE):find(p.ex,base(
 
 // ---------- Tiện ích ----------
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const pick=r=>{const a=BANK.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,7)};
+// Chọn tối đa 7 câu. Không chọn chủ đề: ưu tiên mỗi câu một chủ đề khác nhau cho đa dạng.
+const CATS=[...new Set(BANK.map(p=>p.c))];
+const pick=(r,cat)=>{const a=BANK.map((_,i)=>i).filter(i=>!cat||BANK[i].c===cat);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ if(cat)return a.slice(0,7);const out=[],used=new Set();for(const i of a)if(out.length<7&&!used.has(BANK[i].c)){out.push(i);used.add(BANK[i].c)}
+ for(const i of a)if(out.length<7&&!out.includes(i))out.push(i);return out};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,1))/864e5)+1};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -36,7 +40,7 @@ function emo(el){const n=el&&el.dataset.e;if(!n||REDUCED)return;const img=new Im
  img.onload=()=>{if(el.isConnected){el.textContent='';el.appendChild(img)}};img.src='assets/emoji/'+n+'.webp'}
 const preload=names=>names.forEach(n=>{const i=new Image();i.src='assets/emoji/'+n+'.webp'});
 const E=(name,char,cls='')=>`<span class="emo ${cls}" data-e="${name}" aria-hidden="true">${char}</span>`;
-function show(html){stage.innerHTML=html;stage.querySelectorAll('.emo[data-e]').forEach(emo)}
+function show(html){if(stage.getBoundingClientRect().top<0)window.scrollTo(0,0);stage.innerHTML=html;stage.querySelectorAll('.emo[data-e]').forEach(emo)}
 
 // ---------- Pháo giấy ----------
 function boom(ti){if(!window.confetti||REDUCED)return;const c=[TIERS[ti].c,'#f2b632','#ffffff'];
@@ -91,20 +95,27 @@ function home(){
  stop();G=null;resetShaft(0);
  const done=store.get('daosau:'+today());
  show(`<div class="hero">${E('think','🤔')}<h2 class="big">Gõ đáp án mà ít ai nghĩ tới.</h2></div>
- <p class="lead">Mỗi ngày có 7 câu hỏi, mỗi câu 25 giây. Đáp án phải đúng, và càng hiếm thì mũi khoan càng xuống sâu. Đào hết 7 câu toàn kim cương thì chạm đáy 7.000 m.</p>
+ <p class="lead">Mỗi ngày có 7 câu hỏi từ 7 chủ đề khác nhau, mỗi câu 25 giây. Đáp án phải đúng, và càng hiếm thì mũi khoan càng xuống sâu. Đào hết 7 câu toàn kim cương thì chạm đáy 7.000 m.</p>
+ <p class="note">Kho hiện có ${BANK.length} câu hỏi thuộc ${CATS.length} chủ đề: ${CATS.join(', ')}.</p>
  <div class="ladder">${TIERS.map((t,i)=>`<div class="rung" style="--c:${t.c};animation-delay:${.15+(5-i)*.07}s">${E(t.em,t.ic)}<span><b>${t.n}</b> <em>· ${t.d}</em></span><strong>${t.p} điểm</strong></div>`).reverse().join('')}</div>
  <div class="btns"><button class="b ${done?'':'glow'}" id="daily" type="button">${done?'Xem kết quả hôm nay':'Đào hôm nay · Ngày #'+dayNo()}</button><button class="b alt" id="free" type="button">Đào tự do (luyện tập)</button></div>
  <p class="note">Kho đáp án và độ hiếm do người soạn ước tính sẵn, không lấy từ dữ liệu người chơi. Đáp án đúng mà chưa có trong kho thì bạn được gõ lại từ khác.</p>`);
  $('daily').onclick=()=>done?results(done):start('daily');
- $('free').onclick=()=>start('free')}
-function start(mode){
+ $('free').onclick=topics}
+function topics(){
+ stop();G=null;resetShaft(0);
+ show(`<h2 class="big">Chọn mỏ để đào</h2>
+ <p class="lead">Luyện tập theo một chủ đề, hoặc trộn tất cả. Kết quả luyện tập không tính vào kỷ lục hằng ngày.</p>
+ <div class="chips"><button class="chip all" type="button" data-c="">Tất cả chủ đề <small>${BANK.length} câu</small></button>${CATS.map(c=>`<button class="chip" type="button" data-c="${esc(c)}">${esc(c)} <small>${BANK.filter(p=>p.c===c).length} câu</small></button>`).join('')}</div>`);
+ stage.querySelectorAll('.chip').forEach(b=>b.onclick=()=>start('free',b.dataset.c||''))}
+function start(mode,cat=''){
  const r=mode==='daily'?rng(+today().replace(/-/g,'')):rng(Date.now());
- G={mode,qs:pick(r),i:0,ans:[],depth:0,day:dayNo()};resetShaft(0);
+ G={mode,cat,qs:pick(r,mode==='daily'?'':cat),i:0,ans:[],depth:0,day:dayNo()};G.n=G.qs.length;resetShaft(0);
  preload(['hourglass','grimace','anxious'].concat(TIERS.map(t=>t.em)));
  ask()}
 function ask(){
  const p=BANK[G.qs[G.i]];
- show(`<div class="meta"><span>Câu ${G.i+1}/7${G.mode==='daily'?' · Ngày #'+G.day:' · Luyện tập'}</span><span id="sec">${TIME} giây</span></div>
+ show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}${G.mode==='daily'?' · Ngày #'+G.day:''}</span><span id="sec">${TIME} giây</span></div>
  <div class="timer" id="tm"><i id="bar"></i></div>
  <div class="qrow"><span id="face">${E('think','🤔')}</span><h2 class="q">${esc(p.q)}</h2></div>
  <form id="f" autocomplete="off"><input id="inp" aria-label="Đáp án của bạn" placeholder="Gõ đáp án rồi nhấn Enter" maxlength="60"><button class="b" type="submit">Đào!</button></form>
@@ -124,29 +135,29 @@ function finish(raw,hit,timeout){
  stop();const p=BANK[G.qs[G.i]];const pts=hit?TIERS[hit.ti].p:0;
  G.ans.push({q:p.q,a:raw,main:hit?hit.main:'',ti:hit?hit.ti:-1,pts});const target=G.depth+pts*10;G.depth=target;
  const gems=p.list[5].slice(0,3).map(s=>s.split('|')[0]);const t=hit?TIERS[hit.ti]:null;
- show(`<div class="meta"><span>Câu ${G.i+1}/7</span><span>Độ sâu: <b id="dep">${vn(S.depth)}</b> m</span></div>
+ show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}</span><span>Độ sâu: <b id="dep">${vn(S.depth)}</b> m</span></div>
  <h2 class="q">${esc(p.q)}</h2>
  <div class="reveal ${t&&hit.ti>=3?'hot':''}" style="--c:${t?t.c:'var(--red)'}">${t?`<div class="tier">${E(t.em,t.ic)}<span style="color:${hit.ti>=3?t.c:'var(--ink)'}">${t.n}</span></div><div class="pts">“${esc(raw)}” · <strong id="pp">+0</strong> điểm · khoan thêm ${vn(t.p*10)} m</div>`
   :`<div class="tier" style="color:var(--red)">${timeout?E('hourglass','⏳'):E('grimace','😬')}${timeout?'Hết giờ!':'Bỏ qua'}</div><div class="pts">+0 điểm</div>`}
  <div class="rare">Kim cương ở đáy mỏ câu này: <b>${gems.map(esc).join(', ')}</b></div></div>
- <div class="btns"><button class="b" id="nx" type="button">${G.i<6?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
+ <div class="btns"><button class="b" id="nx" type="button">${G.i<G.n-1?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
  const nx=$('nx');nx.focus();
  if(t){countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
   const from=S.depth;digTo(target).then(()=>{});countUp($('dep'),target,Math.min(2200,700+(target-from)*1.5))}
- nx.onclick=()=>{G.i++;if(G.i<7)ask();else{const res={mode:G.mode,day:G.day,ans:G.ans,depth:G.depth};
+ nx.onclick=()=>{G.i++;if(G.i<G.n)ask();else{const res={mode:G.mode,cat:G.cat,day:G.day,ans:G.ans,depth:G.depth};
   if(G.mode==='daily'){store.set('daosau:'+today(),res);const best=store.get('daosau:best')||0;if(res.depth>best)store.set('daosau:best',res.depth)}results(res)}}}
 function verdict(d){if(d>=6000)return['partyface','🥳','Bạn chạm tới mỏ kim cương!'];if(d>=4500)return['starstruck','🤩','Mạch vàng lấp lánh dưới chân.'];if(d>=3000)return['cool','😎','Xuyên qua vỉa than, khá lắm!'];if(d>=1500)return['muscle','💪','Mới qua tầng sỏi đá, thử nghĩ khác người hơn nhé.'];return['sweat','😅','Còn ở lớp đất mặt. Ngày mai đào sâu hơn!']}
-function shareText(r){return`Đào Sâu ${r.mode==='daily'?'· Ngày #'+r.day:'· Luyện tập'}\n${r.ans.map(a=>a.ti<0?'❌':TIERS[a.ti].ic).join('')}\n⛏️ ${vn(r.depth)} m / 7.000 m`}
+function shareText(r){return`Đào Sâu ${r.mode==='daily'?'· Ngày #'+r.day:'· Luyện tập'+(r.cat?' · '+r.cat:'')}\n${r.ans.map(a=>a.ti<0?'❌':TIERS[a.ti].ic).join('')}\n⛏️ ${vn(r.depth)} m / ${vn(r.ans.length*1000)} m`}
 function results(r){
  stop();G=null;S.depth=r.depth;place(r.depth);const best=store.get('daosau:best');const [ve,vc,vt]=verdict(r.depth);
- show(`<div class="meta"><span>${r.mode==='daily'?'Ngày #'+r.day:'Luyện tập'}</span><span>${best?'Kỷ lục: '+vn(best)+' m':''}</span></div>
+ show(`<div class="meta"><span>${r.mode==='daily'?'Ngày #'+r.day:'Luyện tập'+(r.cat?' · '+esc(r.cat):'')}</span><span>${best?'Kỷ lục: '+vn(best)+' m':''}</span></div>
  <div class="hero">${E(ve,vc)}<div><div class="depth"><span id="dd">0</span> m</div><h2 style="font-size:clamp(22px,3.2vw,30px);margin-top:6px">${vt}</h2></div></div>
  <div class="rows">${r.ans.map((a,i)=>{const t=a.ti<0?null:TIERS[a.ti];return`<div class="row" style="--c:${t?t.c:'#ff6b4a'};animation-delay:${.25+i*.08}s">${t?E(t.em,t.ic):'<span class="emo">❌</span>'}<span>${esc(a.q)}<small>${a.a?'“'+esc(a.a)+'” · '+t.n:'Không trả lời'}</small></span><strong>+${a.pts}</strong></div>`}).join('')}</div>
  <div class="btns"><button class="b" id="cp" type="button">Sao chép kết quả</button><button class="b alt" id="fr" type="button">Đào tự do</button></div>
  <div class="note" id="cpm">${r.mode==='daily'?'Mỗi ngày một bộ câu hỏi mới, quay lại vào ngày mai nhé.':''}</div>`);
  countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
  $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(shareText(r));m.innerHTML='<span class="ok">Đã sao chép! Dán vào tin nhắn để khoe bạn bè.</span>'}catch(e){m.textContent=shareText(r)}};
- $('fr').onclick=()=>start('free')}
+ $('fr').onclick=topics}
 $('home').onclick=home;
 emo(document.querySelector('header .emo'));
 home();
