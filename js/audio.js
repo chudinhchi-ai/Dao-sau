@@ -1,5 +1,5 @@
 // Đào Sâu: âm thanh và nhạc nền, tạo hoàn toàn bằng Web Audio API (không cần file âm thanh).
-// Dùng: SFX.play('click'|'wrong'|'tick'|'timeout'|'skip'|'start'), SFX.reveal(tầng 0-5), SFX.drill(giây),
+// Dùng: SFX.play('click'|'wrong'|'tick'|'timeout'|'skip'|'start'|'milestone'|'board'), SFX.reveal(tầng 0-5), SFX.drill(giây),
 //       SFX.fanfare(độ sâu), SFX.mode('calm'|'play'), SFX.setSfx(true/false), SFX.setMusic(true/false).
 // Trình duyệt chỉ cho phát tiếng sau lần bấm/gõ đầu tiên, nên âm thanh bắt đầu từ lúc đó.
 (function(){
@@ -45,6 +45,8 @@ const FX={
  tickHi(t){tone(1500,t,.06,{type:'sine',vol:.2});noise(t,.03,{f:4000,q:4,vol:.07})},
  timeout(t){tone(620,t,.7,{type:'sawtooth',to:150,vol:.11,lp:1400});tone(310,t+.05,.7,{type:'triangle',to:90,vol:.12})},
  skip(t){tone(330,t,.12,{type:'triangle',vol:.14});tone(247,t+.1,.2,{type:'triangle',vol:.12})},
+ milestone(t){tone(hz(81),t,.25,{type:'square',vol:.07,lp:3000});tone(hz(88),t+.09,.4,{type:'square',vol:.07,lp:3000})},
+ board(t){noise(t,.08,{ft:'lowpass',f:900,vol:.3});tone(180,t,.12,{type:'square',vol:.1,lp:800});[72,76,79,84].forEach((m,i)=>tone(hz(m),t+.08+i*.06,.18,{type:'square',vol:.06,lp:2600}))},
  thud(t){tone(110,t,.35,{to:38,vol:.5});noise(t,.25,{ft:'lowpass',f:500,vol:.25})}
 };
 function reveal(ti){if(!ok())return;const t=now()+.02,root=57+ti*2,n=3+ti;

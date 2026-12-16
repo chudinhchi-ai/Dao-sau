@@ -54,40 +54,55 @@ function boom(ti){if(!window.confetti||REDUCED)return;const c=[TIERS[ti].c,'#f2b
 // ---------- Giếng mỏ: vẽ, chuột chũi khoan xuống, bụi đất ----------
 const LAYERS=['#6e4a2e','#565049','#3b3a40','#2a2a33','#3a2f3f','#4a3416','#12303a'];
 const SV='http://www.w3.org/2000/svg';
-let S={depth:0,W:0,H:0,top:56,lh:0},parts=[],raf=0;
+let S={depth:0,W:0,H:0,top:56,lh:0},parts=[],raf=0,mole=null;
+const mainEl=document.querySelector('main');
 function drawShaft(){
- const W=Math.max(96,shaftEl.clientWidth||120),H=Math.max(420,shaftEl.clientHeight||600),top=56,lh=(H-top)/7,sc=Math.min(1.25,W/150);
- Object.assign(S,{W,H,top,lh,sc});
+ const W=Math.max(96,shaftEl.clientWidth||120),H=Math.max(420,shaftEl.clientHeight||600),px=W<150?3:4;
+ const mw=(window.Mole?Mole.W:20)*px,mh=(window.Mole?Mole.H:21)*px,top=Math.max(56,mh+14),lh=(H-top)/7,sc=Math.min(1.25,W/150);
+ Object.assign(S,{W,H,top,lh,sc,px,mw,mh});
  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><radialGradient id="lg"><stop offset="0" stop-color="#fff3b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>
  <rect width="${W}" height="${top}" fill="#7cc4e8"/><g class="cloud" opacity=".9"><ellipse cx="30" cy="18" rx="16" ry="6" fill="#fff"/><ellipse cx="42" cy="14" rx="10" ry="6" fill="#fff"/></g>
  <rect y="${top-10}" width="${W}" height="10" fill="#4f8a3a"/>`;
  for(let i=0;i<7;i++){const ly=top+i*lh;s+=`<rect y="${ly}" width="${W}" height="${lh+1}" fill="${LAYERS[i]}"/>`;
-  for(let k=0;k<7;k++){const px=((i*37+k*53)%97)/97*W,py=ly+((i*29+k*41)%89)/89*lh,ore=i>=4,col=i==6?'#6fe3e1':i==5?'#f2b632':i==4?'#d7dde4':'#00000033';
-   s+=ore?`<path d="M${px} ${py-4}l3 4-3 4-3-4z" fill="${col}" opacity=".85"><animate attributeName="opacity" values=".35;1;.35" dur="${2+k*.4}s" repeatCount="indefinite"/></path>`:`<circle cx="${px}" cy="${py}" r="${2+k%3}" fill="${col}"/>`}
+  for(let k=0;k<7;k++){const qx=((i*37+k*53)%97)/97*W,qy=ly+((i*29+k*41)%89)/89*lh,ore=i>=4,col=i==6?'#6fe3e1':i==5?'#f2b632':i==4?'#d7dde4':'#00000033';
+   s+=ore?`<path d="M${qx} ${qy-4}l3 4-3 4-3-4z" fill="${col}" opacity=".85"><animate attributeName="opacity" values=".35;1;.35" dur="${2+k*.4}s" repeatCount="indefinite"/></path>`:`<rect x="${qx}" y="${qy}" width="${px+(k%3)*px}" height="${px+(k%2)*px}" fill="${col}"/>`}
   s+=`<text x="6" y="${ly+lh-8}" fill="#f6ead8" opacity=".75" font-size="12" font-family="Be Vietnam Pro">${vn((i+1)*1000)} m</text>`}
- s+=`<rect id="tun" x="${W/2-10*sc}" y="${top}" width="${20*sc}" height="0" rx="4" fill="#120b07" opacity=".85"/><g id="fx"></g>
- <g id="mole"><circle r="${44*sc}" fill="url(#lg)" class="lamp"/><g transform="scale(${sc})"><g class="bob">
-  <ellipse cx="0" cy="-2" rx="20" ry="17" fill="#7a5238"/><ellipse cx="0" cy="3" rx="12" ry="9" fill="#a77b5a"/>
-  <circle cx="-7" cy="-6" r="2.4" fill="#120b07"/><circle cx="7" cy="-6" r="2.4" fill="#120b07"/><circle cx="-6.2" cy="-6.8" r=".8" fill="#fff"/><circle cx="7.8" cy="-6.8" r=".8" fill="#fff"/>
-  <ellipse cx="0" cy="0" rx="4.5" ry="3.5" fill="#ff8fa3"/><ellipse cx="-20" cy="4" rx="5" ry="4" fill="#ff8fa3"/><ellipse cx="20" cy="4" rx="5" ry="4" fill="#ff8fa3"/>
-  <path d="M-19 -10 Q0 -34 19 -10 Z" fill="#f2b632"/><rect x="-21" y="-12" width="42" height="5" rx="2" fill="#c98b10"/><circle cx="0" cy="-20" r="4" fill="#fff7c2"/>
-  <g class="bit"><path d="M-7 15 L0 31 L7 15 Z" fill="#c9ccd2"/><path d="M-4 19 L4 21 M-3 24 L3 26" stroke="#7b7f88" stroke-width="1.5"/></g></g></g></g></svg>
+ s+=`<rect id="tun" x="${W/2-mw*.36}" y="${top}" width="${mw*.72}" height="0" fill="#120b07" opacity=".85"/><g id="fx"></g>
+ <circle id="glow" r="${mw*.95}" fill="url(#lg)" class="lamp"/></svg>
+ <div id="moleBox" style="width:${mw}px;height:${mh}px"></div><div id="miles"></div>
  <div id="bottomGem">${E('gem','💎')}</div>`;
- shaftEl.innerHTML=s;emo(shaftEl.querySelector('#bottomGem .emo'));place(S.depth)}
-const yOf=d=>S.top+Math.min(d,7000)/1000*S.lh-14*S.sc;
-function place(d){const m=$('mole'),t=$('tun');if(!m)return;const y=yOf(d);m.setAttribute('transform',`translate(${S.W/2},${Math.max(S.top-8,y)})`);t.setAttribute('height',Math.max(0,y-S.top))}
-function dust(x,y,n,colors){const fx=$('fx');if(!fx||REDUCED)return;for(let i=0;i<n;i++){const c=document.createElementNS(SV,'circle');const r=1.5+Math.random()*3*S.sc;c.setAttribute('r',r);c.setAttribute('fill',colors[i%colors.length]);fx.appendChild(c);
- parts.push({el:c,x:x+(Math.random()-.5)*16*S.sc,y,vx:(Math.random()-.5)*3.2,vy:-1.5-Math.random()*3,life:1})}if(!raf)raf=requestAnimationFrame(tick)}
-function tick(){parts=parts.filter(p=>{p.vy+=.18;p.x+=p.vx;p.y+=p.vy;p.life-=.025;if(p.life<=0){p.el.remove();return false}p.el.setAttribute('cx',p.x);p.el.setAttribute('cy',p.y);p.el.setAttribute('opacity',p.life);return true});raf=parts.length?requestAnimationFrame(tick):0}
+ const st=mole?mole.state:'idle';shaftEl.innerHTML=s;emo(shaftEl.querySelector('#bottomGem .emo'));
+ mole=window.Mole?Mole.create($('moleBox')):null;if(mole)mole.set(st);place(S.depth)}
+const yOf=d=>S.top+Math.min(d,7000)/1000*S.lh;     // vị trí chân chuột chũi
+function place(d){const b=$('moleBox');if(!b)return;const y=Math.max(S.top,yOf(d));
+ b.style.transform=`translate(${S.W/2-S.mw/2}px,${y-S.mh+S.px}px)`;$('glow').setAttribute('transform',`translate(${S.W/2},${y-S.mh*.72})`);$('tun').setAttribute('height',Math.max(0,y-S.top-S.mh*.3))}
+function dust(x,y,n,colors){const fx=$('fx');if(!fx||REDUCED)return;for(let i=0;i<n;i++){const c=document.createElementNS(SV,'rect');const r=S.px*(1+Math.floor(Math.random()*2));c.setAttribute('width',r);c.setAttribute('height',r);c.setAttribute('fill',colors[i%colors.length]);fx.appendChild(c);
+ parts.push({el:c,x:x+(Math.random()-.5)*S.mw*.8,y,vx:(Math.random()-.5)*3.6,vy:-1.5-Math.random()*3.2,life:1})}if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){parts=parts.filter(p=>{p.vy+=.18;p.x+=p.vx;p.y+=p.vy;p.life-=.025;if(p.life<=0){p.el.remove();return false}p.el.setAttribute('x',Math.round(p.x));p.el.setAttribute('y',Math.round(p.y));p.el.setAttribute('opacity',p.life);return true});raf=parts.length?requestAnimationFrame(tick):0}
+// Rung màn hình: 'rumble' rung nhẹ liên tục lúc đào, 'bump' khi qua mốc, 'quake' khi tới nơi
+function shake(kind){if(REDUCED)return;if(kind==='rumble'){mainEl.classList.add('rumble');return}mainEl.classList.remove('rumble',kind);void mainEl.offsetWidth;mainEl.classList.add(kind);setTimeout(()=>mainEl.classList.remove(kind),500)}
+// Biển báo khi chuột chũi đi qua mỗi mốc 1.000 m
+function milestone(m){if(m<1||m>7)return;const box=$('miles');if(!box)return;const el=document.createElement('div');el.className='mile';el.textContent=vn(m*1000)+' m';
+ el.style.top=(S.top+m*S.lh)+'px';box.appendChild(el);setTimeout(()=>el.remove(),1700);au('play','milestone');shake('bump')}
+// Bảng điểm treo thả xuống khi chuột chũi tới nơi
+let boardEl=null;
+function board(t,pts,total){if(boardEl)boardEl.remove();const el=boardEl=document.createElement('div');el.className='board';el.style.setProperty('--c',t.c);el.setAttribute('role','status');
+ el.innerHTML=`<div class="ropes"></div><div class="plank">${E(t.em,t.ic)}<div><b>+${pts} điểm</b><span>${esc(t.n)}</span><small>Độ sâu ${vn(total)} m</small></div></div>`;
+ const r=stage.getBoundingClientRect();if(r.width>480)el.style.left=(r.left+r.width/2)+'px';
+ document.body.appendChild(el);emo(el.querySelector('.emo'));au('play','board');
+ setTimeout(()=>el.classList.add('out'),2100);setTimeout(()=>{el.remove();if(boardEl===el)boardEl=null},2700)}
 function digTo(target){return new Promise(res=>{const from=S.depth;S.depth=target;if(target===from){place(target);return res()}
- const dur=Math.min(2200,700+(target-from)*1.5),t0=performance.now();au('drill',REDUCED?.3:dur/1000);if(REDUCED){place(target);return res()}shaftEl.classList.add('drilling');let last=0;
+ const dur=Math.min(2200,700+(target-from)*1.5),t0=performance.now();au('drill',REDUCED?.3:dur/1000);
+ const arrive=()=>{mainEl.classList.remove('rumble');shake('quake');if(mole){mole.set('cheer');setTimeout(()=>{if(mole&&mole.state==='cheer'&&G)mole.set('idle')},1500)}res()};
+ if(REDUCED){place(target);return arrive()}
+ if(mole)mole.set('dig');shake('rumble');let last=0,lastM=Math.floor(from/1000);
  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-((-2*k+2)**2)/2,d=from+(target-from)*e;place(d);
-  if(now-last>70){last=now;const layer=Math.min(6,Math.floor(d/1000));dust(S.W/2,yOf(d)+30*S.sc,3,[LAYERS[layer],'#c9b49a','#8a5a3b'])}
-  if(k<1)requestAnimationFrame(step);else{shaftEl.classList.remove('drilling');shaftEl.classList.remove('quake');void shaftEl.offsetWidth;shaftEl.classList.add('quake');
-   const layer=Math.min(6,Math.floor(target/1000));dust(S.W/2,yOf(target)+30*S.sc,16,layer>=4?['#f2b632','#6fe3e1','#ffffff']:[LAYERS[layer],'#c9b49a']);res()}};
+  const m=Math.floor(d/1000);if(m>lastM){lastM=m;milestone(m)}
+  if(now-last>70){last=now;const layer=Math.min(6,Math.floor(d/1000));dust(S.W/2,yOf(d),3,[LAYERS[layer],'#c9b49a','#8a5a3b'])}
+  if(k<1)requestAnimationFrame(step);else{const layer=Math.min(6,Math.floor(target/1000));dust(S.W/2,yOf(target),18,layer>=4?['#f2b632','#6fe3e1','#ffffff']:[LAYERS[layer],'#c9b49a']);arrive()}};
  requestAnimationFrame(step)})}
 const shaftRO=new ResizeObserver(()=>drawShaft());shaftRO.observe(shaftEl);
-function resetShaft(d){S.depth=d;place(d)}
+function resetShaft(d){S.depth=d;place(d);if(mole)mole.set('idle')}
 
 // Đếm số chạy lên
 function countUp(el,to,ms,fmt=vn){if(!el)return;if(REDUCED){el.textContent=fmt(to);return}const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/ms);el.textContent=fmt(to*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)}
@@ -148,7 +163,7 @@ function finish(raw,hit,timeout){
  <div class="btns"><button class="b" id="nx" type="button">${G.i<G.n-1?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
  const nx=$('nx');nx.focus();
  if(t){au('reveal',hit.ti);countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
-  const from=S.depth;digTo(target).then(()=>{});countUp($('dep'),target,Math.min(2200,700+(target-from)*1.5))}
+  digTo(target).then(()=>board(t,t.p,target));countUp($('dep'),target,REDUCED?0:Math.min(2200,700+t.p*15))}
  nx.onclick=()=>{G.i++;if(G.i<G.n)ask();else{const res={mode:G.mode,cat:G.cat,day:G.day,ans:G.ans,depth:G.depth};
   if(G.mode==='daily'){store.set('daosau:'+today(),res);const best=store.get('daosau:best')||0;if(res.depth>best)store.set('daosau:best',res.depth)}results(res)}}}
 function verdict(d){if(d>=6000)return['partyface','🥳','Bạn chạm tới mỏ kim cương!'];if(d>=4500)return['starstruck','🤩','Mạch vàng lấp lánh dưới chân.'];if(d>=3000)return['cool','😎','Xuyên qua vỉa than, khá lắm!'];if(d>=1500)return['muscle','💪','Mới qua tầng sỏi đá, thử nghĩ khác người hơn nhé.'];return['sweat','😅','Còn ở lớp đất mặt. Ngày mai đào sâu hơn!']}
@@ -160,7 +175,7 @@ function results(r){
  <div class="rows">${r.ans.map((a,i)=>{const t=a.ti<0?null:TIERS[a.ti];return`<div class="row" style="--c:${t?t.c:'#ff6b4a'};animation-delay:${.25+i*.08}s">${t?E(t.em,t.ic):'<span class="emo">❌</span>'}<span>${esc(a.q)}<small>${a.a?'“'+esc(a.a)+'” · '+t.n:'Không trả lời'}</small></span><strong>+${a.pts}</strong></div>`}).join('')}</div>
  <div class="btns"><button class="b" id="cp" type="button">Sao chép kết quả</button><button class="b alt" id="fr" type="button">Đào tự do</button></div>
  <div class="note" id="cpm">${r.mode==='daily'?'Mỗi ngày một bộ câu hỏi mới, quay lại vào ngày mai nhé.':''}</div>`);
- au('fanfare',r.depth);countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
+ au('fanfare',r.depth);if(mole)mole.set(r.depth>=3000?'cheer':'idle');countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
  $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(shareText(r));m.innerHTML='<span class="ok">Đã sao chép! Dán vào tin nhắn để khoe bạn bè.</span>'}catch(e){m.textContent=shareText(r)}};
  $('fr').onclick=topics}
 $('home').onclick=home;

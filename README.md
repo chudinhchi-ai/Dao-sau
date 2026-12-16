@@ -22,6 +22,7 @@ sau đó vào http://localhost:8000. Sửa file xong thì bấm F5 là thấy th
 | `css/style.css` | Màu, chữ, các hiệu ứng chuyển động (`@keyframes`) | Đổi giao diện |
 | `js/data.js` | 6 tầng độ hiếm và kho câu hỏi | Thêm câu hỏi, đáp án |
 | `js/game.js` | Luật chơi, đồng hồ, giếng mỏ, pháo giấy | Thêm tính năng |
+| `js/mole.js` | Chuột chũi pixel art: lưới điểm ảnh 20×21 và các khung hình (đứng, chớp mắt, đào, ăn mừng) | Vẽ lại nhân vật |
 | `js/audio.js` | Âm thanh và nhạc nền, tạo bằng Web Audio API (không dùng file nhạc) | Đổi tiếng, đổi nhạc |
 | `assets/emoji/*.webp` | Emoji động (ảnh WebP) | Thêm emoji mới |
 | `lib/confetti.browser.js` | Thư viện pháo giấy, dự phòng khi không tải được từ mạng | Không |
@@ -45,6 +46,12 @@ Mỗi emoji có ảnh động `https://fonts.gstatic.com/s/e/notoemoji/latest/<m
 Ảnh gốc 512px khá nặng, nên thu nhỏ còn 128px rồi lưu thành `assets/emoji/<tên>.webp`
 (có thể dùng Python + Pillow, hoặc trang ezgif.com > WebP resize).
 Trong `game.js`, dùng `E('<tên>','🎉')` để hiện nó. Ký tự 🎉 sẽ hiện tạm trong lúc ảnh đang tải.
+
+## Vẽ lại chuột chũi
+
+Trong `js/mole.js`, mỗi ký tự trong `BODY`, `PAW`, `FOOT` là một điểm ảnh, màu tra trong bảng `PAL`
+(ví dụ `h` là vàng mũ, `n` là mũi hồng, `.` là trong suốt). `SPEC` đặt vị trí tay chân cho từng khung hình.
+Đổi ký tự rồi F5 là thấy ngay.
 
 ## Âm thanh và nhạc nền
 

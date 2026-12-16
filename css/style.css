@@ -104,3 +104,29 @@ footer{grid-column:1/-1;padding:16px clamp(16px,3vw,32px);font-size:13px;color:v
 header h1,.b{white-space:nowrap}
 @media(max-width:600px){header{gap:8px}header h1{font-size:24px}header h1 .emo{width:30px;height:30px}#home{padding:8px 12px;font-size:15px}header span.sub{display:none}.rung em{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Chuột chũi pixel, rung màn hình, mốc độ sâu, bảng điểm ---- */
+#moleBox{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+canvas.pix{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#miles{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mile{position:absolute;left:0;right:0;text-align:center;font:400 clamp(18px,3vw,26px)/1.1 "VT323",monospace;color:#fff7c2;background:#120b07cc;border-block:3px solid var(--gold);padding:2px 0;transform:translateY(-50%);animation:mile 1.6s steps(8,end) forwards}
+main.rumble{animation:rumble .1s steps(2,end) infinite}
+main.bump{animation:bump .25s steps(3,end)}
+main.quake{animation:quake .45s steps(6,end)}
+.board{position:fixed;left:50%;top:76px;z-index:60;pointer-events:none;transform:translateX(-50%);animation:drop .55s cubic-bezier(.3,1.5,.5,1) both;font-family:"VT323",monospace}
+.board.out{animation:lift .5s ease-in forwards}
+.ropes{width:70%;height:22px;margin:0 auto;border-inline:4px solid #6b4423}
+.plank{position:relative;display:flex;align-items:center;gap:14px;padding:12px 26px 12px 18px;background:repeating-linear-gradient(180deg,#b5763f 0 14px,#9c6233 14px 17px);color:#2a1606;
+ box-shadow:0 -4px 0 #4a2a14,0 4px 0 #4a2a14,-4px 0 0 #4a2a14,4px 0 0 #4a2a14,0 10px 0 #00000066;white-space:nowrap}
+.plank::before,.plank::after{content:"";position:absolute;top:6px;width:6px;height:6px;background:#3a2414}
+.plank::before{left:6px}.plank::after{right:6px}
+.plank .emo{width:60px;height:60px;font-size:46px}
+.plank b{display:block;font-weight:400;font-size:46px;line-height:.9;color:#fff7c2;text-shadow:3px 3px 0 #4a2a14}
+.plank span{display:inline-block;margin-top:4px;padding:0 8px;background:#2a1606;color:var(--c);font-size:24px;line-height:1.2}
+.plank small{display:block;font-size:22px;line-height:1.1;margin-top:2px}
+@keyframes rumble{0%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}}
+@keyframes bump{33%{transform:translateY(3px)}66%{transform:translateY(-2px)}}
+@keyframes mile{0%{opacity:0;transform:translateY(-50%) scaleX(.1)}15%,80%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1)}}
+@keyframes drop{from{transform:translate(-50%,-180%)}to{transform:translate(-50%,0)}}
+@keyframes lift{to{transform:translate(-50%,-180%);opacity:0}}
+@media(max-width:600px){.board{top:66px}.plank{padding:10px 18px 10px 12px;gap:10px}.plank b{font-size:38px}.plank .emo{width:48px;height:48px}}
