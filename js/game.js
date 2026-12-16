@@ -154,12 +154,11 @@ function stop(){clearInterval(timerId);timerId=null}
 function finish(raw,hit,timeout){
  stop();au('mode','calm');if(!hit)au('play',timeout?'timeout':'skip');const p=BANK[G.qs[G.i]];const pts=hit?TIERS[hit.ti].p:0;
  G.ans.push({q:p.q,a:raw,main:hit?hit.main:'',ti:hit?hit.ti:-1,pts});const target=G.depth+pts*10;G.depth=target;
- const gems=p.list[5].slice(0,3).map(s=>s.split('|')[0]);const t=hit?TIERS[hit.ti]:null;
+ const t=hit?TIERS[hit.ti]:null;
  show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}</span><span>Độ sâu: <b id="dep">${vn(S.depth)}</b> m</span></div>
  <h2 class="q">${esc(p.q)}</h2>
  <div class="reveal ${t&&hit.ti>=3?'hot':''}" style="--c:${t?t.c:'var(--red)'}">${t?`<div class="tier">${E(t.em,t.ic)}<span style="color:${hit.ti>=3?t.c:'var(--ink)'}">${t.n}</span></div><div class="pts">“${esc(raw)}” · <strong id="pp">+0</strong> điểm · khoan thêm ${vn(t.p*10)} m</div>`
-  :`<div class="tier" style="color:var(--red)">${timeout?E('hourglass','⏳'):E('grimace','😬')}${timeout?'Hết giờ!':'Bỏ qua'}</div><div class="pts">+0 điểm</div>`}
- <div class="rare">Kim cương ở đáy mỏ câu này: <b>${gems.map(esc).join(', ')}</b></div></div>
+  :`<div class="tier" style="color:var(--red)">${timeout?E('hourglass','⏳'):E('grimace','😬')}${timeout?'Hết giờ!':'Bỏ qua'}</div><div class="pts">+0 điểm</div>`}</div>
  <div class="btns"><button class="b" id="nx" type="button">${G.i<G.n-1?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
  const nx=$('nx');nx.focus();
  if(t){au('reveal',hit.ti);countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
