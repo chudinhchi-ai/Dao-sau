@@ -1,0 +1,153 @@
+// Đào Sâu: logic game và hiệu ứng.
+// Cần: js/data.js (TIERS, BANK), canvas-confetti (pháo giấy, tải từ CDN hoặc lib/), ảnh trong assets/emoji/.
+{
+const TIERS=window.TIERS,BANK=window.BANK,TIME=25;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- So khớp đáp án ----------
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const base=s=>s.toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
+const plain=s=>!/[^a-z0-9 ]/.test(base(s));
+const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận'];
+const PRE=PREX.map(norm);
+const clean=s=>s.replace(/\?/g,'').trim();
+for(const p of BANK){p.map=new Map();p.ex=new Map();p.list=p.t.map(l=>l.split(',').map(clean).filter(Boolean));
+ p.list.forEach((arr,ti)=>arr.forEach(a=>{const names=a.split('|');for(const n of names){const v={ti,main:names[0]},k=norm(n),x=base(n);if(k&&!p.map.has(k))p.map.set(k,v);if(x&&!p.ex.has(x))p.ex.set(x,v)}}))}
+function find(m,n,pre){if(!n)return null;if(m.has(n))return m.get(n);for(const w of pre){if(n.startsWith(w+' ')){const r=n.slice(w.length+1);if(m.has(r))return m.get(r)}}return null}
+// Gõ có dấu thì phải khớp đúng dấu (để "đỏ" không thành "độ"); gõ không dấu thì so kiểu bỏ dấu
+function look(p,raw){return plain(raw)?find(p.map,norm(raw),PRE):find(p.ex,base(raw),PREX)}
+
+// ---------- Tiện ích ----------
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=r=>{const a=BANK.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,7)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,1))/864e5)+1};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vn=n=>Math.round(n).toLocaleString('vi-VN');
+const $=id=>document.getElementById(id);
+const stage=$('stage'),shaftEl=$('shaft');
+let G=null,timerId=null;
+
+// ---------- Emoji động (Noto Animated Emoji, ảnh WebP động) ----------
+// Mỗi emoji là file assets/emoji/<tên>.webp, chỉ tải khi cần. Trước khi ảnh tải xong (hoặc nếu lỗi), ký tự emoji thường vẫn hiện.
+// Nếu người dùng bật "giảm chuyển động" thì giữ emoji tĩnh.
+function emo(el){const n=el&&el.dataset.e;if(!n||REDUCED)return;const img=new Image();img.alt='';img.decoding='async';
+ img.onload=()=>{if(el.isConnected){el.textContent='';el.appendChild(img)}};img.src='assets/emoji/'+n+'.webp'}
+const preload=names=>names.forEach(n=>{const i=new Image();i.src='assets/emoji/'+n+'.webp'});
+const E=(name,char,cls='')=>`<span class="emo ${cls}" data-e="${name}" aria-hidden="true">${char}</span>`;
+function show(html){stage.innerHTML=html;stage.querySelectorAll('.emo[data-e]').forEach(emo)}
+
+// ---------- Pháo giấy ----------
+function boom(ti){if(!window.confetti||REDUCED)return;const c=[TIERS[ti].c,'#f2b632','#ffffff'];
+ if(ti>=5){const o={colors:['#6fe3e1','#bff7f6','#ffffff','#f2b632'],disableForReducedMotion:true};confetti({...o,particleCount:140,spread:100,startVelocity:45,origin:{y:.6}});
+  setTimeout(()=>{confetti({...o,particleCount:60,angle:60,spread:60,origin:{x:0,y:.7},shapes:['star']});confetti({...o,particleCount:60,angle:120,spread:60,origin:{x:1,y:.7},shapes:['star']})},250);
+  const f=document.createElement('div');f.className='flash';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+ else confetti({particleCount:40+ti*15,spread:60+ti*8,origin:{y:.65},colors:c,disableForReducedMotion:true})}
+
+// ---------- Giếng mỏ: vẽ, chuột chũi khoan xuống, bụi đất ----------
+const LAYERS=['#6e4a2e','#565049','#3b3a40','#2a2a33','#3a2f3f','#4a3416','#12303a'];
+const SV='http://www.w3.org/2000/svg';
+let S={depth:0,W:0,H:0,top:56,lh:0},parts=[],raf=0;
+function drawShaft(){
+ const W=Math.max(96,shaftEl.clientWidth||120),H=Math.max(420,shaftEl.clientHeight||600),top=56,lh=(H-top)/7,sc=Math.min(1.25,W/150);
+ Object.assign(S,{W,H,top,lh,sc});
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><radialGradient id="lg"><stop offset="0" stop-color="#fff3b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>
+ <rect width="${W}" height="${top}" fill="#7cc4e8"/><g class="cloud" opacity=".9"><ellipse cx="30" cy="18" rx="16" ry="6" fill="#fff"/><ellipse cx="42" cy="14" rx="10" ry="6" fill="#fff"/></g>
+ <rect y="${top-10}" width="${W}" height="10" fill="#4f8a3a"/>`;
+ for(let i=0;i<7;i++){const ly=top+i*lh;s+=`<rect y="${ly}" width="${W}" height="${lh+1}" fill="${LAYERS[i]}"/>`;
+  for(let k=0;k<7;k++){const px=((i*37+k*53)%97)/97*W,py=ly+((i*29+k*41)%89)/89*lh,ore=i>=4,col=i==6?'#6fe3e1':i==5?'#f2b632':i==4?'#d7dde4':'#00000033';
+   s+=ore?`<path d="M${px} ${py-4}l3 4-3 4-3-4z" fill="${col}" opacity=".85"><animate attributeName="opacity" values=".35;1;.35" dur="${2+k*.4}s" repeatCount="indefinite"/></path>`:`<circle cx="${px}" cy="${py}" r="${2+k%3}" fill="${col}"/>`}
+  s+=`<text x="6" y="${ly+lh-8}" fill="#f6ead8" opacity=".75" font-size="12" font-family="Be Vietnam Pro">${vn((i+1)*1000)} m</text>`}
+ s+=`<rect id="tun" x="${W/2-10*sc}" y="${top}" width="${20*sc}" height="0" rx="4" fill="#120b07" opacity=".85"/><g id="fx"></g>
+ <g id="mole"><circle r="${44*sc}" fill="url(#lg)" class="lamp"/><g transform="scale(${sc})"><g class="bob">
+  <ellipse cx="0" cy="-2" rx="20" ry="17" fill="#7a5238"/><ellipse cx="0" cy="3" rx="12" ry="9" fill="#a77b5a"/>
+  <circle cx="-7" cy="-6" r="2.4" fill="#120b07"/><circle cx="7" cy="-6" r="2.4" fill="#120b07"/><circle cx="-6.2" cy="-6.8" r=".8" fill="#fff"/><circle cx="7.8" cy="-6.8" r=".8" fill="#fff"/>
+  <ellipse cx="0" cy="0" rx="4.5" ry="3.5" fill="#ff8fa3"/><ellipse cx="-20" cy="4" rx="5" ry="4" fill="#ff8fa3"/><ellipse cx="20" cy="4" rx="5" ry="4" fill="#ff8fa3"/>
+  <path d="M-19 -10 Q0 -34 19 -10 Z" fill="#f2b632"/><rect x="-21" y="-12" width="42" height="5" rx="2" fill="#c98b10"/><circle cx="0" cy="-20" r="4" fill="#fff7c2"/>
+  <g class="bit"><path d="M-7 15 L0 31 L7 15 Z" fill="#c9ccd2"/><path d="M-4 19 L4 21 M-3 24 L3 26" stroke="#7b7f88" stroke-width="1.5"/></g></g></g></g></svg>
+ <div id="bottomGem">${E('gem','💎')}</div>`;
+ shaftEl.innerHTML=s;emo(shaftEl.querySelector('#bottomGem .emo'));place(S.depth)}
+const yOf=d=>S.top+Math.min(d,7000)/1000*S.lh-14*S.sc;
+function place(d){const m=$('mole'),t=$('tun');if(!m)return;const y=yOf(d);m.setAttribute('transform',`translate(${S.W/2},${Math.max(S.top-8,y)})`);t.setAttribute('height',Math.max(0,y-S.top))}
+function dust(x,y,n,colors){const fx=$('fx');if(!fx||REDUCED)return;for(let i=0;i<n;i++){const c=document.createElementNS(SV,'circle');const r=1.5+Math.random()*3*S.sc;c.setAttribute('r',r);c.setAttribute('fill',colors[i%colors.length]);fx.appendChild(c);
+ parts.push({el:c,x:x+(Math.random()-.5)*16*S.sc,y,vx:(Math.random()-.5)*3.2,vy:-1.5-Math.random()*3,life:1})}if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){parts=parts.filter(p=>{p.vy+=.18;p.x+=p.vx;p.y+=p.vy;p.life-=.025;if(p.life<=0){p.el.remove();return false}p.el.setAttribute('cx',p.x);p.el.setAttribute('cy',p.y);p.el.setAttribute('opacity',p.life);return true});raf=parts.length?requestAnimationFrame(tick):0}
+function digTo(target){return new Promise(res=>{const from=S.depth;S.depth=target;if(REDUCED||target===from){place(target);return res()}
+ const dur=Math.min(2200,700+(target-from)*1.5),t0=performance.now();shaftEl.classList.add('drilling');let last=0;
+ const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-((-2*k+2)**2)/2,d=from+(target-from)*e;place(d);
+  if(now-last>70){last=now;const layer=Math.min(6,Math.floor(d/1000));dust(S.W/2,yOf(d)+30*S.sc,3,[LAYERS[layer],'#c9b49a','#8a5a3b'])}
+  if(k<1)requestAnimationFrame(step);else{shaftEl.classList.remove('drilling');shaftEl.classList.remove('quake');void shaftEl.offsetWidth;shaftEl.classList.add('quake');
+   const layer=Math.min(6,Math.floor(target/1000));dust(S.W/2,yOf(target)+30*S.sc,16,layer>=4?['#f2b632','#6fe3e1','#ffffff']:[LAYERS[layer],'#c9b49a']);res()}};
+ requestAnimationFrame(step)})}
+const shaftRO=new ResizeObserver(()=>drawShaft());shaftRO.observe(shaftEl);
+function resetShaft(d){S.depth=d;place(d)}
+
+// Đếm số chạy lên
+function countUp(el,to,ms,fmt=vn){if(!el)return;if(REDUCED){el.textContent=fmt(to);return}const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/ms);el.textContent=fmt(to*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+// ---------- Màn hình ----------
+function home(){
+ stop();G=null;resetShaft(0);
+ const done=store.get('daosau:'+today());
+ show(`<div class="hero">${E('think','🤔')}<h2 class="big">Gõ đáp án mà ít ai nghĩ tới.</h2></div>
+ <p class="lead">Mỗi ngày có 7 câu hỏi, mỗi câu 25 giây. Đáp án phải đúng, và càng hiếm thì mũi khoan càng xuống sâu. Đào hết 7 câu toàn kim cương thì chạm đáy 7.000 m.</p>
+ <div class="ladder">${TIERS.map((t,i)=>`<div class="rung" style="--c:${t.c};animation-delay:${.15+(5-i)*.07}s">${E(t.em,t.ic)}<span><b>${t.n}</b> <em>· ${t.d}</em></span><strong>${t.p} điểm</strong></div>`).reverse().join('')}</div>
+ <div class="btns"><button class="b ${done?'':'glow'}" id="daily" type="button">${done?'Xem kết quả hôm nay':'Đào hôm nay · Ngày #'+dayNo()}</button><button class="b alt" id="free" type="button">Đào tự do (luyện tập)</button></div>
+ <p class="note">Kho đáp án và độ hiếm do người soạn ước tính sẵn, không lấy từ dữ liệu người chơi. Đáp án đúng mà chưa có trong kho thì bạn được gõ lại từ khác.</p>`);
+ $('daily').onclick=()=>done?results(done):start('daily');
+ $('free').onclick=()=>start('free')}
+function start(mode){
+ const r=mode==='daily'?rng(+today().replace(/-/g,'')):rng(Date.now());
+ G={mode,qs:pick(r),i:0,ans:[],depth:0,day:dayNo()};resetShaft(0);
+ preload(['hourglass','grimace','anxious'].concat(TIERS.map(t=>t.em)));
+ ask()}
+function ask(){
+ const p=BANK[G.qs[G.i]];
+ show(`<div class="meta"><span>Câu ${G.i+1}/7${G.mode==='daily'?' · Ngày #'+G.day:' · Luyện tập'}</span><span id="sec">${TIME} giây</span></div>
+ <div class="timer" id="tm"><i id="bar"></i></div>
+ <div class="qrow"><span id="face">${E('think','🤔')}</span><h2 class="q">${esc(p.q)}</h2></div>
+ <form id="f" autocomplete="off"><input id="inp" aria-label="Đáp án của bạn" placeholder="Gõ đáp án rồi nhấn Enter" maxlength="60"><button class="b" type="submit">Đào!</button></form>
+ <div class="msg" id="msg"></div>
+ <div class="btns"><button class="b alt" id="skip" type="button">Bỏ qua câu này</button></div>`);
+ const inp=$('inp');inp.focus();
+ $('f').onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;const hit=look(p,v);
+  if(hit)finish(v,hit);else{$('msg').textContent='“'+v+'” chưa có trong mỏ đáp án. Thử từ khác!';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake','bad');setTimeout(()=>inp.classList.remove('bad'),600);inp.select()}};
+ $('skip').onclick=()=>finish('',null);
+ const t0=Date.now();let scared=false;stop();
+ timerId=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);const b=$('bar');if(!b)return stop();
+  b.style.width=(left/TIME*100)+'%';$('tm').classList.toggle('low',left<6);$('sec').textContent=Math.ceil(left)+' giây';
+  if(left<6&&!scared){scared=true;const f=$('face');f.innerHTML=E('anxious','😰');emo(f.firstChild)}
+  if(left<=0)finish('',null,true)},100)}
+function stop(){clearInterval(timerId);timerId=null}
+function finish(raw,hit,timeout){
+ stop();const p=BANK[G.qs[G.i]];const pts=hit?TIERS[hit.ti].p:0;
+ G.ans.push({q:p.q,a:raw,main:hit?hit.main:'',ti:hit?hit.ti:-1,pts});const target=G.depth+pts*10;G.depth=target;
+ const gems=p.list[5].slice(0,3).map(s=>s.split('|')[0]);const t=hit?TIERS[hit.ti]:null;
+ show(`<div class="meta"><span>Câu ${G.i+1}/7</span><span>Độ sâu: <b id="dep">${vn(S.depth)}</b> m</span></div>
+ <h2 class="q">${esc(p.q)}</h2>
+ <div class="reveal ${t&&hit.ti>=3?'hot':''}" style="--c:${t?t.c:'var(--red)'}">${t?`<div class="tier">${E(t.em,t.ic)}<span style="color:${hit.ti>=3?t.c:'var(--ink)'}">${t.n}</span></div><div class="pts">“${esc(raw)}” · <strong id="pp">+0</strong> điểm · khoan thêm ${vn(t.p*10)} m</div>`
+  :`<div class="tier" style="color:var(--red)">${timeout?E('hourglass','⏳'):E('grimace','😬')}${timeout?'Hết giờ!':'Bỏ qua'}</div><div class="pts">+0 điểm</div>`}
+ <div class="rare">Kim cương ở đáy mỏ câu này: <b>${gems.map(esc).join(', ')}</b></div></div>
+ <div class="btns"><button class="b" id="nx" type="button">${G.i<6?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
+ const nx=$('nx');nx.focus();
+ if(t){countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
+  const from=S.depth;digTo(target).then(()=>{});countUp($('dep'),target,Math.min(2200,700+(target-from)*1.5))}
+ nx.onclick=()=>{G.i++;if(G.i<7)ask();else{const res={mode:G.mode,day:G.day,ans:G.ans,depth:G.depth};
+  if(G.mode==='daily'){store.set('daosau:'+today(),res);const best=store.get('daosau:best')||0;if(res.depth>best)store.set('daosau:best',res.depth)}results(res)}}}
+function verdict(d){if(d>=6000)return['partyface','🥳','Bạn chạm tới mỏ kim cương!'];if(d>=4500)return['starstruck','🤩','Mạch vàng lấp lánh dưới chân.'];if(d>=3000)return['cool','😎','Xuyên qua vỉa than, khá lắm!'];if(d>=1500)return['muscle','💪','Mới qua tầng sỏi đá, thử nghĩ khác người hơn nhé.'];return['sweat','😅','Còn ở lớp đất mặt. Ngày mai đào sâu hơn!']}
+function shareText(r){return`Đào Sâu ${r.mode==='daily'?'· Ngày #'+r.day:'· Luyện tập'}\n${r.ans.map(a=>a.ti<0?'❌':TIERS[a.ti].ic).join('')}\n⛏️ ${vn(r.depth)} m / 7.000 m`}
+function results(r){
+ stop();G=null;S.depth=r.depth;place(r.depth);const best=store.get('daosau:best');const [ve,vc,vt]=verdict(r.depth);
+ show(`<div class="meta"><span>${r.mode==='daily'?'Ngày #'+r.day:'Luyện tập'}</span><span>${best?'Kỷ lục: '+vn(best)+' m':''}</span></div>
+ <div class="hero">${E(ve,vc)}<div><div class="depth"><span id="dd">0</span> m</div><h2 style="font-size:clamp(22px,3.2vw,30px);margin-top:6px">${vt}</h2></div></div>
+ <div class="rows">${r.ans.map((a,i)=>{const t=a.ti<0?null:TIERS[a.ti];return`<div class="row" style="--c:${t?t.c:'#ff6b4a'};animation-delay:${.25+i*.08}s">${t?E(t.em,t.ic):'<span class="emo">❌</span>'}<span>${esc(a.q)}<small>${a.a?'“'+esc(a.a)+'” · '+t.n:'Không trả lời'}</small></span><strong>+${a.pts}</strong></div>`}).join('')}</div>
+ <div class="btns"><button class="b" id="cp" type="button">Sao chép kết quả</button><button class="b alt" id="fr" type="button">Đào tự do</button></div>
+ <div class="note" id="cpm">${r.mode==='daily'?'Mỗi ngày một bộ câu hỏi mới, quay lại vào ngày mai nhé.':''}</div>`);
+ countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
+ $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(shareText(r));m.innerHTML='<span class="ok">Đã sao chép! Dán vào tin nhắn để khoe bạn bè.</span>'}catch(e){m.textContent=shareText(r)}};
+ $('fr').onclick=()=>start('free')}
+$('home').onclick=home;
+emo(document.querySelector('header .emo'));
+home();
+}

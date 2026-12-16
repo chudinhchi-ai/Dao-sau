@@ -1,0 +1,51 @@
+# Đào Sâu · thử thách mỗi ngày
+
+Trò chơi đố vui tiếng Việt: 7 câu mỗi ngày, mỗi câu 25 giây. Gõ đáp án đúng, càng hiếm càng được nhiều điểm, chuột chũi khoan càng sâu (tối đa 7.000 m).
+
+## Chạy trên máy tính
+
+Cách 1: nháy đúp `index.html`, game mở trong trình duyệt (Chrome, Edge, Firefox…).
+
+Cách 2 (nên dùng khi lập trình): mở Terminal trong thư mục này rồi gõ
+
+```
+python -m http.server 8000
+```
+
+sau đó vào http://localhost:8000. Sửa file xong thì bấm F5 là thấy thay đổi.
+
+## Các file
+
+| File | Chứa gì | Khi nào sửa |
+|---|---|---|
+| `index.html` | Khung trang | Ít khi |
+| `css/style.css` | Màu, chữ, các hiệu ứng chuyển động (`@keyframes`) | Đổi giao diện |
+| `js/data.js` | 6 tầng độ hiếm và kho câu hỏi | Thêm câu hỏi, đáp án |
+| `js/game.js` | Luật chơi, đồng hồ, giếng mỏ, pháo giấy | Thêm tính năng |
+| `assets/emoji/*.webp` | Emoji động (ảnh WebP) | Thêm emoji mới |
+| `lib/confetti.browser.js` | Thư viện pháo giấy, dự phòng khi không tải được từ mạng | Không |
+
+## Thêm một câu hỏi
+
+Trong `js/data.js`, chép một dòng rồi sửa:
+
+```js
+{q:'Kể tên một loại bánh',t:['phổ biến nhất','...','...','...','...','hiếm nhất']},
+```
+
+- `t` phải có đúng 6 chuỗi, theo thứ tự Đất thịt → Có một không hai.
+- Dấu phẩy ngăn các đáp án. Dấu `|` ngăn các cách viết khác nhau của cùng một đáp án, ví dụ `dứa|thơm|khóm`.
+
+## Thêm emoji động khác
+
+Emoji lấy từ Noto Animated Emoji: https://googlefonts.github.io/noto-emoji-animation/
+Mỗi emoji có ảnh động `https://fonts.gstatic.com/s/e/notoemoji/latest/<mã>/512.webp` (ví dụ 🎉 là `1f389`).
+Ảnh gốc 512px khá nặng, nên thu nhỏ còn 128px rồi lưu thành `assets/emoji/<tên>.webp`
+(có thể dùng Python + Pillow, hoặc trang ezgif.com > WebP resize).
+Trong `game.js`, dùng `E('<tên>','🎉')` để hiện nó. Ký tự 🎉 sẽ hiện tạm trong lúc ảnh đang tải.
+
+## Nguồn và giấy phép
+
+- Noto Animated Emoji, Google: CC BY 4.0 (phải ghi nguồn, đã ghi ở chân trang).
+- canvas-confetti 1.9.3 (ISC).
+- Độ hiếm của đáp án do người soạn ước tính, không lấy từ dữ liệu người chơi.

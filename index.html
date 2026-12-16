@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đào Sâu · thử thách mỗi ngày</title>
+<meta name="claude:search" content="Đào Sâu là trò chơi đố vui tiếng Việt mỗi ngày: 7 câu hỏi, mỗi câu 25 giây, người chơi gõ một đáp án đúng và càng hiếm thì càng được nhiều điểm. Chú chuột chũi thợ mỏ khoan xuống qua các tầng đất đá, có bụi đất bay, emoji động, pháo giấy khi trúng đáp án hiếm và mỏ kim cương ở đáy. Thể loại đố vui tìm đáp án hiếm, có chế độ luyện tập và nút sao chép kết quả.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1><span class="emo" data-e="gem" aria-hidden="true">💎</span>Đào Sâu</h1><span class="sub">thử thách mỗi ngày</span><div class="sp"></div>
+  <button class="b alt" id="home" type="button">Trang đầu</button>
+</header>
+<main>
+  <div id="shaft" aria-hidden="true"></div>
+  <section id="stage" aria-live="polite"><p class="lead">Đang chuẩn bị mũi khoan…</p></section>
+  <footer>Hình động: <a href="https://googlefonts.github.io/noto-emoji-animation/">Noto Animated Emoji</a> của Google (CC BY 4.0). Thư viện: <a href="https://github.com/catdad/canvas-confetti">canvas-confetti</a> (ISC).</footer>
+</main>
+<script src="js/data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+<script>window.confetti||document.write('<script src="lib/confetti.browser.js"><\/script>')</script>
+<script src="js/game.js"></script>
+</body>
+</html>
