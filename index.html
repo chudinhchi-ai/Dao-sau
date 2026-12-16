@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đào Sâu · thử thách mỗi ngày</title>
-<meta name="claude:search" content="Đào Sâu là trò chơi đố vui tiếng Việt mỗi ngày: 7 câu hỏi, mỗi câu 25 giây, người chơi gõ một đáp án đúng và càng hiếm thì càng được nhiều điểm. Chú chuột chũi thợ mỏ khoan xuống qua các tầng đất đá, có bụi đất bay, emoji động, pháo giấy khi trúng đáp án hiếm và mỏ kim cương ở đáy. Thể loại đố vui tìm đáp án hiếm, có chế độ luyện tập và nút sao chép kết quả.">
+<meta name="claude:search" content="Đào Sâu là trò chơi đố vui tiếng Việt mỗi ngày: 7 câu hỏi, mỗi câu 25 giây, người chơi gõ một đáp án đúng và càng hiếm thì càng được nhiều điểm. Chú chuột chũi thợ mỏ khoan xuống qua các tầng đất đá, có bụi đất bay, emoji động, pháo giấy khi trúng đáp án hiếm, mỏ kim cương ở đáy, hiệu ứng âm thanh và nhạc nền hang động tự sáng tác. Thể loại đố vui tìm đáp án hiếm, có chế độ luyện tập và nút sao chép kết quả.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -12,6 +12,8 @@
 <body>
 <header>
   <h1><span class="emo" data-e="gem" aria-hidden="true">💎</span>Đào Sâu</h1><span class="sub">thử thách mỗi ngày</span><div class="sp"></div>
+  <button class="tg" id="tgSfx" type="button" aria-pressed="true" aria-label="Âm thanh" title="Bật/tắt âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button class="tg" id="tgMusic" type="button" aria-pressed="true" aria-label="Nhạc nền" title="Bật/tắt nhạc nền"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="17.5" cy="16" r="2.8" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <button class="b alt" id="home" type="button">Trang đầu</button>
 </header>
 <main>
@@ -22,6 +24,7 @@
 <script src="js/data.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
 <script>window.confetti||document.write('<script src="lib/confetti.browser.js"><\/script>')</script>
+<script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

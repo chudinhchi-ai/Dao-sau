@@ -30,6 +30,8 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vn=n=>Math.round(n).toLocaleString('vi-VN');
 const $=id=>document.getElementById(id);
+const au=(fn,...a)=>{try{window.SFX&&SFX[fn](...a)}catch(e){}};
+
 const stage=$('stage'),shaftEl=$('shaft');
 let G=null,timerId=null;
 
@@ -77,8 +79,8 @@ function place(d){const m=$('mole'),t=$('tun');if(!m)return;const y=yOf(d);m.set
 function dust(x,y,n,colors){const fx=$('fx');if(!fx||REDUCED)return;for(let i=0;i<n;i++){const c=document.createElementNS(SV,'circle');const r=1.5+Math.random()*3*S.sc;c.setAttribute('r',r);c.setAttribute('fill',colors[i%colors.length]);fx.appendChild(c);
  parts.push({el:c,x:x+(Math.random()-.5)*16*S.sc,y,vx:(Math.random()-.5)*3.2,vy:-1.5-Math.random()*3,life:1})}if(!raf)raf=requestAnimationFrame(tick)}
 function tick(){parts=parts.filter(p=>{p.vy+=.18;p.x+=p.vx;p.y+=p.vy;p.life-=.025;if(p.life<=0){p.el.remove();return false}p.el.setAttribute('cx',p.x);p.el.setAttribute('cy',p.y);p.el.setAttribute('opacity',p.life);return true});raf=parts.length?requestAnimationFrame(tick):0}
-function digTo(target){return new Promise(res=>{const from=S.depth;S.depth=target;if(REDUCED||target===from){place(target);return res()}
- const dur=Math.min(2200,700+(target-from)*1.5),t0=performance.now();shaftEl.classList.add('drilling');let last=0;
+function digTo(target){return new Promise(res=>{const from=S.depth;S.depth=target;if(target===from){place(target);return res()}
+ const dur=Math.min(2200,700+(target-from)*1.5),t0=performance.now();au('drill',REDUCED?.3:dur/1000);if(REDUCED){place(target);return res()}shaftEl.classList.add('drilling');let last=0;
  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-((-2*k+2)**2)/2,d=from+(target-from)*e;place(d);
   if(now-last>70){last=now;const layer=Math.min(6,Math.floor(d/1000));dust(S.W/2,yOf(d)+30*S.sc,3,[LAYERS[layer],'#c9b49a','#8a5a3b'])}
   if(k<1)requestAnimationFrame(step);else{shaftEl.classList.remove('drilling');shaftEl.classList.remove('quake');void shaftEl.offsetWidth;shaftEl.classList.add('quake');
@@ -92,7 +94,7 @@ function countUp(el,to,ms,fmt=vn){if(!el)return;if(REDUCED){el.textContent=fmt(t
 
 // ---------- Màn hình ----------
 function home(){
- stop();G=null;resetShaft(0);
+ stop();au('mode','calm');G=null;resetShaft(0);
  const done=store.get('daosau:'+today());
  show(`<div class="hero">${E('think','🤔')}<h2 class="big">Gõ đáp án mà ít ai nghĩ tới.</h2></div>
  <p class="lead">Mỗi ngày có 7 câu hỏi từ 7 chủ đề khác nhau, mỗi câu 25 giây. Đáp án phải đúng, và càng hiếm thì mũi khoan càng xuống sâu. Đào hết 7 câu toàn kim cương thì chạm đáy 7.000 m.</p>
@@ -103,17 +105,19 @@ function home(){
  $('daily').onclick=()=>done?results(done):start('daily');
  $('free').onclick=topics}
 function topics(){
- stop();G=null;resetShaft(0);
+ stop();au('mode','calm');G=null;resetShaft(0);
  show(`<h2 class="big">Chọn mỏ để đào</h2>
  <p class="lead">Luyện tập theo một chủ đề, hoặc trộn tất cả. Kết quả luyện tập không tính vào kỷ lục hằng ngày.</p>
  <div class="chips"><button class="chip all" type="button" data-c="">Tất cả chủ đề <small>${BANK.length} câu</small></button>${CATS.map(c=>`<button class="chip" type="button" data-c="${esc(c)}">${esc(c)} <small>${BANK.filter(p=>p.c===c).length} câu</small></button>`).join('')}</div>`);
  stage.querySelectorAll('.chip').forEach(b=>b.onclick=()=>start('free',b.dataset.c||''))}
 function start(mode,cat=''){
+ au('play','start');
  const r=mode==='daily'?rng(+today().replace(/-/g,'')):rng(Date.now());
  G={mode,cat,qs:pick(r,mode==='daily'?'':cat),i:0,ans:[],depth:0,day:dayNo()};G.n=G.qs.length;resetShaft(0);
  preload(['hourglass','grimace','anxious'].concat(TIERS.map(t=>t.em)));
  ask()}
 function ask(){
+ au('mode','play');
  const p=BANK[G.qs[G.i]];
  show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}${G.mode==='daily'?' · Ngày #'+G.day:''}</span><span id="sec">${TIME} giây</span></div>
  <div class="timer" id="tm"><i id="bar"></i></div>
@@ -123,16 +127,17 @@ function ask(){
  <div class="btns"><button class="b alt" id="skip" type="button">Bỏ qua câu này</button></div>`);
  const inp=$('inp');inp.focus();
  $('f').onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;const hit=look(p,v);
-  if(hit)finish(v,hit);else{$('msg').textContent='“'+v+'” chưa có trong mỏ đáp án. Thử từ khác!';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake','bad');setTimeout(()=>inp.classList.remove('bad'),600);inp.select()}};
+  if(hit)finish(v,hit);else{$('msg').textContent='“'+v+'” chưa có trong mỏ đáp án. Thử từ khác!';inp.classList.remove('shake');void inp.offsetWidth;au('play','wrong');inp.classList.add('shake','bad');setTimeout(()=>inp.classList.remove('bad'),600);inp.select()}};
  $('skip').onclick=()=>finish('',null);
- const t0=Date.now();let scared=false;stop();
+ const t0=Date.now();let scared=false,lastSec=TIME;stop();
  timerId=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);const b=$('bar');if(!b)return stop();
   b.style.width=(left/TIME*100)+'%';$('tm').classList.toggle('low',left<6);$('sec').textContent=Math.ceil(left)+' giây';
   if(left<6&&!scared){scared=true;const f=$('face');f.innerHTML=E('anxious','😰');emo(f.firstChild)}
+  const sec=Math.ceil(left);if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0)au('play',sec<=3?'tickHi':'tick')}
   if(left<=0)finish('',null,true)},100)}
 function stop(){clearInterval(timerId);timerId=null}
 function finish(raw,hit,timeout){
- stop();const p=BANK[G.qs[G.i]];const pts=hit?TIERS[hit.ti].p:0;
+ stop();au('mode','calm');if(!hit)au('play',timeout?'timeout':'skip');const p=BANK[G.qs[G.i]];const pts=hit?TIERS[hit.ti].p:0;
  G.ans.push({q:p.q,a:raw,main:hit?hit.main:'',ti:hit?hit.ti:-1,pts});const target=G.depth+pts*10;G.depth=target;
  const gems=p.list[5].slice(0,3).map(s=>s.split('|')[0]);const t=hit?TIERS[hit.ti]:null;
  show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}</span><span>Độ sâu: <b id="dep">${vn(S.depth)}</b> m</span></div>
@@ -142,7 +147,7 @@ function finish(raw,hit,timeout){
  <div class="rare">Kim cương ở đáy mỏ câu này: <b>${gems.map(esc).join(', ')}</b></div></div>
  <div class="btns"><button class="b" id="nx" type="button">${G.i<G.n-1?'Câu tiếp theo':'Xem kết quả'}</button></div>`);
  const nx=$('nx');nx.focus();
- if(t){countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
+ if(t){au('reveal',hit.ti);countUp($('pp'),t.p,700,v=>'+'+Math.round(v));setTimeout(()=>boom(hit.ti),250);
   const from=S.depth;digTo(target).then(()=>{});countUp($('dep'),target,Math.min(2200,700+(target-from)*1.5))}
  nx.onclick=()=>{G.i++;if(G.i<G.n)ask();else{const res={mode:G.mode,cat:G.cat,day:G.day,ans:G.ans,depth:G.depth};
   if(G.mode==='daily'){store.set('daosau:'+today(),res);const best=store.get('daosau:best')||0;if(res.depth>best)store.set('daosau:best',res.depth)}results(res)}}}
@@ -155,10 +160,17 @@ function results(r){
  <div class="rows">${r.ans.map((a,i)=>{const t=a.ti<0?null:TIERS[a.ti];return`<div class="row" style="--c:${t?t.c:'#ff6b4a'};animation-delay:${.25+i*.08}s">${t?E(t.em,t.ic):'<span class="emo">❌</span>'}<span>${esc(a.q)}<small>${a.a?'“'+esc(a.a)+'” · '+t.n:'Không trả lời'}</small></span><strong>+${a.pts}</strong></div>`}).join('')}</div>
  <div class="btns"><button class="b" id="cp" type="button">Sao chép kết quả</button><button class="b alt" id="fr" type="button">Đào tự do</button></div>
  <div class="note" id="cpm">${r.mode==='daily'?'Mỗi ngày một bộ câu hỏi mới, quay lại vào ngày mai nhé.':''}</div>`);
- countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
+ au('fanfare',r.depth);countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
  $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(shareText(r));m.innerHTML='<span class="ok">Đã sao chép! Dán vào tin nhắn để khoe bạn bè.</span>'}catch(e){m.textContent=shareText(r)}};
  $('fr').onclick=topics}
 $('home').onclick=home;
+// ---------- Âm thanh: nút bật/tắt, mở khóa sau lần bấm đầu tiên, tiếng bấm nút ----------
+function paintAudio(){const S2=window.SFX;if(!S2)return;[['tgSfx',S2.sfx],['tgMusic',S2.music]].forEach(([id,on])=>{const b=$(id);b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)})}
+if(window.SFX){$('tgSfx').onclick=()=>{SFX.setSfx(!SFX.sfx);paintAudio()};$('tgMusic').onclick=()=>{SFX.setMusic(!SFX.music);paintAudio()};paintAudio();
+ const unlock=()=>{SFX.unlock();removeEventListener('pointerdown',unlock,true);removeEventListener('keydown',unlock,true)};
+ addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='nx'&&!b.closest('form'))au('play','click')})}
+else document.querySelectorAll('.tg').forEach(b=>b.hidden=true);
 emo(document.querySelector('header .emo'));
 home();
 }
