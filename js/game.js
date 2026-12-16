@@ -5,8 +5,8 @@ const TIERS=window.TIERS,BANK=window.BANK,TIME=25;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- So khớp đáp án ----------
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const base=s=>s.toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
+const norm=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const base=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
 const plain=s=>!/[^a-z0-9 ]/.test(base(s));
 const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất'];
 const PRE=PREX.map(norm);
