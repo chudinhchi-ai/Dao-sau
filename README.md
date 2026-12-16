@@ -1,6 +1,6 @@
 # Đào Sâu · thử thách mỗi ngày
 
-Trò chơi đố vui tiếng Việt: 87 câu hỏi thuộc 11 chủ đề, 7 câu mỗi ngày, mỗi câu 25 giây. Gõ đáp án đúng, càng hiếm càng được nhiều điểm, chuột chũi khoan càng sâu (tối đa 7.000 m).
+Trò chơi đố vui tiếng Việt: 107 câu hỏi thuộc 13 chủ đề, 7 câu mỗi ngày, mỗi câu 25 giây. Gõ đáp án đúng, càng hiếm càng được nhiều điểm, chuột chũi khoan càng sâu (tối đa 7.000 m).
 
 ## Chạy trên máy tính
 

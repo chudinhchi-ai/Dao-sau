@@ -8,7 +8,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const norm=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const base=s=>s.replace(/['’`]/g,'').toLowerCase().normalize('NFC').replace(/c\+\+/g,'cpp').replace(/c#/g,'csharp').replace(/f#/g,'fsharp').replace(/[^\p{L}0-9 ]/gu,' ').replace(/\s+/g,' ').trim();
 const plain=s=>!/[^a-z0-9 ]/.test(base(s));
-const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất'];
+const PREX=['con','cái','quả','trái','món','cây','hoa','tỉnh','thành phố','tp','nước','nghề','ngành','màu','đàn','chim','cầu','cá','bánh','rau','củ','ngôn ngữ','sao','xe','tàu','đồ','bộ phận','sông','thủ đô','phim','bộ phim','ca sĩ','nhóm','nhóm nhạc','ban nhạc','nhạc','khí','số','hình','môn','ngày','lễ','tết','app','ứng dụng','hãng','nhà','anh','tiếng','chất','đá','ngọc','hạt','núi','dãy núi','dãy','đỉnh','lễ hội','hội','bệnh','clb','câu lạc bộ','đội','diễn viên','cầu thủ','game','trò chơi','loạt phim','đồ chơi','hãng xe','kính thiên văn','tàu vũ trụ','vệ tinh','nốt','khủng long'];
 const PRE=PREX.map(norm);
 const clean=s=>s.replace(/\?/g,'').trim();
 for(const p of BANK){p.map=new Map();p.ex=new Map();p.list=p.t.map(l=>l.split(',').map(clean).filter(Boolean));
@@ -168,13 +168,15 @@ function finish(raw,hit,timeout){
 function verdict(d){if(d>=6000)return['partyface','🥳','Bạn chạm tới mỏ kim cương!'];if(d>=4500)return['starstruck','🤩','Mạch vàng lấp lánh dưới chân.'];if(d>=3000)return['cool','😎','Xuyên qua vỉa than, khá lắm!'];if(d>=1500)return['muscle','💪','Mới qua tầng sỏi đá, thử nghĩ khác người hơn nhé.'];return['sweat','😅','Còn ở lớp đất mặt. Ngày mai đào sâu hơn!']}
 function shareText(r){return`Đào Sâu ${r.mode==='daily'?'· Ngày #'+r.day:'· Luyện tập'+(r.cat?' · '+r.cat:'')}\n${r.ans.map(a=>a.ti<0?'❌':TIERS[a.ti].ic).join('')}\n⛏️ ${vn(r.depth)} m / ${vn(r.ans.length*1000)} m`}
 function results(r){
- stop();G=null;S.depth=r.depth;place(r.depth);const best=store.get('daosau:best');const [ve,vc,vt]=verdict(r.depth);
+ stop();G=null;S.depth=r.depth;place(r.depth);const best=store.get('daosau:best');
+ // Quy đổi về thang 7 câu để chủ đề ít câu (VD: 3 câu) vẫn được nhận xét công bằng
+ const sd=r.depth*7/(r.ans.length||7);const [ve,vc,vt]=verdict(sd);
  show(`<div class="meta"><span>${r.mode==='daily'?'Ngày #'+r.day:'Luyện tập'+(r.cat?' · '+esc(r.cat):'')}</span><span>${best?'Kỷ lục: '+vn(best)+' m':''}</span></div>
  <div class="hero">${E(ve,vc)}<div><div class="depth"><span id="dd">0</span> m</div><h2 style="font-size:clamp(22px,3.2vw,30px);margin-top:6px">${vt}</h2></div></div>
  <div class="rows">${r.ans.map((a,i)=>{const t=a.ti<0?null:TIERS[a.ti];return`<div class="row" style="--c:${t?t.c:'#ff6b4a'};animation-delay:${.25+i*.08}s">${t?E(t.em,t.ic):'<span class="emo">❌</span>'}<span>${esc(a.q)}<small>${a.a?'“'+esc(a.a)+'” · '+t.n:'Không trả lời'}</small></span><strong>+${a.pts}</strong></div>`}).join('')}</div>
  <div class="btns"><button class="b" id="cp" type="button">Sao chép kết quả</button><button class="b alt" id="fr" type="button">Đào tự do</button></div>
  <div class="note" id="cpm">${r.mode==='daily'?'Mỗi ngày một bộ câu hỏi mới, quay lại vào ngày mai nhé.':''}</div>`);
- au('fanfare',r.depth);if(mole)mole.set(r.depth>=3000?'cheer':'idle');countUp($('dd'),r.depth,1400);if(r.depth>=3000)setTimeout(()=>boom(r.depth>=6000?5:4),500);
+ au('fanfare',sd);if(mole)mole.set(sd>=3000?'cheer':'idle');countUp($('dd'),r.depth,1400);if(sd>=3000)setTimeout(()=>boom(sd>=6000?5:4),500);
  $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(shareText(r));m.innerHTML='<span class="ok">Đã sao chép! Dán vào tin nhắn để khoe bạn bè.</span>'}catch(e){m.textContent=shareText(r)}};
  $('fr').onclick=topics}
 $('home').onclick=home;
