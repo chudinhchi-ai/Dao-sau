@@ -53,6 +53,9 @@ main{display:grid;grid-template-columns:minmax(0,clamp(96px,24vw,280px)) minmax(
 .q{font-size:clamp(28px,4.5vw,44px)}
 .qrow{display:flex;align-items:center;gap:14px}
 .qrow .emo{width:clamp(48px,7vw,64px);height:clamp(48px,7vw,64px)}
+.qrow #face{flex:none;display:flex}
+.qrow .q{min-width:0;overflow-wrap:break-word}
+@media(max-width:600px){.qrow{gap:10px}.qrow .emo{width:40px;height:40px}}
 .meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px;font-weight:600}
 .timer{height:12px;border-radius:8px;background:#120b07;overflow:hidden}
 .timer i{display:block;height:100%;background:linear-gradient(90deg,#f2b632,#ffd36b,#f2b632);background-size:200% 100%;width:100%;animation:sheen 1.2s linear infinite}
