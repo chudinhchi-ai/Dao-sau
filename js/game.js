@@ -17,6 +17,48 @@ function find(m,n,pre){if(!n)return null;if(m.has(n))return m.get(n);for(const w
 // Gõ có dấu thì phải khớp đúng dấu (để "đỏ" không thành "độ"); gõ không dấu thì so kiểu bỏ dấu
 function look(p,raw){return plain(raw)?find(p.map,norm(raw),PRE):find(p.ex,base(raw),PREX)}
 
+// ---------- Gợi ý khi gõ ----------
+// Mỗi câu hỏi dựng chỉ mục một lần, lần đầu được hỏi. Khóa so khớp là chữ đã bỏ dấu,
+// kèm bảng vị trí để tô đậm đúng đoạn khớp trên tên gốc có dấu.
+const SUG_MAX=6;
+const fold=ch=>{if(/['’`]/.test(ch))return'';const c=ch.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');return/^[a-z0-9]$/.test(c)?c:' '};
+function keyOf(s){let k='';const map=[];for(let i=0;i<s.length;i++){const f=fold(s[i]);if(!f||(f===' '&&(!k||k.endsWith(' '))))continue;k+=f;map.push(i)}
+ while(k.endsWith(' ')){k=k.slice(0,-1);map.pop()}return{k,map}}
+function sIndex(p){if(p.sx)return p.sx;
+ return p.sx=p.list.flatMap((arr,ti)=>arr.map(a=>{const names=a.split('|').map(s=>s.trim()).filter(Boolean);
+  return{ti,main:names[0],al:names.map(n=>{const o=keyOf(n);o.n=n;o.w=[0];for(let i=0;i<o.k.length;i++)if(o.k[i]===' ')o.w.push(i+1);return o})}}))}
+// Khoảng cách sửa chữ (có tính đảo 2 chữ cạnh nhau) giữa q và một đoạn đầu của s, tính từ vị trí st. Vượt ngưỡng max thì dừng sớm.
+function pdist(q,s,st,max){const n=q.length,m=Math.min(s.length-st,n+max);if(m<n-max)return 99;
+ let p2=null,p1=[],cur;for(let j=0;j<=m;j++)p1[j]=j;
+ for(let i=1;i<=n;i++){cur=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p1[j]+1,cur[j-1]+1,p1[j-1]+(q[i-1]===s[st+j-1]?0:1));
+   if(p2&&i>1&&j>1&&q[i-1]===s[st+j-2]&&q[i-2]===s[st+j-1])v=Math.min(v,p2[j-2]+1);cur[j]=v;if(v<lo)lo=v}
+  if(lo>max)return 99;p2=p1;p1=cur}
+ let b=99;for(let j=Math.max(1,n-max);j<=m;j++)if(p1[j]<b)b=p1[j];return b}
+// Điểm khớp (nhỏ là tốt): 0 trùng hẳn, 1 khớp đầu tên, 2 khớp đầu một chữ, 3 nằm giữa chữ, 4+ gõ sai vài chữ.
+function suggest(p,raw){
+ const q0=keyOf(raw).k;if(q0.length<2&&!/^\d/.test(q0))return[];
+ const qs=[q0];for(const w of PRE)if(q0.startsWith(w+' ')&&q0.length>w.length+1)qs.push(q0.slice(w.length+1));
+ const accent=!plain(raw)?base(raw):'';const best=new Map();
+ // Người chơi gõ có dấu: tên khớp đúng dấu được đẩy lên, tên chỉ giống khi bỏ dấu ("hai" khi gõ "hà") bị đẩy xuống.
+ const put=(e,a,sc,pos,len)=>{if(accent){const bn=a.b||(a.b=base(a.n));if(bn.startsWith(accent)||bn.includes(' '+accent)||(accent.length>2&&bn.includes(accent)))sc-=.5;else sc+=2}const o=best.get(e);
+  if(!o||sc<o.sc||(sc===o.sc&&a.k.length<o.a.k.length))best.set(e,{e,a,sc,pos,len})};
+ const sx=sIndex(p);
+ for(const q of qs)for(const e of sx)for(const a of e.al){const k=a.k;
+  if(k.startsWith(q)){put(e,a,k.length===q.length?0:1,0,q.length);continue}
+  let hit=false;for(let x=1;x<a.w.length;x++)if(k.startsWith(q,a.w[x])){put(e,a,2,a.w[x],q.length);hit=true;break}
+  if(hit||q.length<3)continue;const i=k.indexOf(q);if(i>0)put(e,a,3,i,q.length)}
+ // Gõ sai chính tả: chỉ dò khi có ít hơn 3 gợi ý khớp thẳng và đã gõ từ 4 ký tự, chữ cái đầu phải đúng để bớt nhiễu.
+ let strong=0;for(const o of best.values())if(o.sc<4)strong++;
+ if(strong<3)for(const q of qs){if(q.length<4)continue;const max=strong||q.length<6?1:2;
+  for(const e of sx){const o=best.get(e);if(o&&o.sc<4)continue;
+   for(const a of e.al)for(const st of a.w){if(a.k[st]!==q[0])continue;const d=pdist(q,a.k,st,max);if(d<=max)put(e,a,4+d,-1,0)}}}
+ return[...best.values()].sort((x,y)=>x.sc-y.sc||x.e.ti-y.e.ti||x.a.k.length-y.a.k.length).slice(0,SUG_MAX)}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function sugHTML(r,i){const n=cap(r.a.n);let t=esc(n);
+ if(r.pos>=0&&r.len){const s=r.a.map[r.pos],e=r.a.map[r.pos+r.len-1]+1;t=esc(n.slice(0,s))+'<mark>'+esc(n.slice(s,e))+'</mark>'+esc(n.slice(e))}
+ const alt=r.a.n!==r.e.main?`<small>${esc(cap(r.e.main))}</small>`:'';
+ return`<li role="option" id="sg${i}" data-i="${i}" aria-selected="false"><span>${t}</span>${alt}</li>`}
+
 // ---------- Tiện ích ----------
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // Chọn tối đa 7 câu. Không chọn chủ đề: ưu tiên mỗi câu một chủ đề khác nhau cho đa dạng.
@@ -32,6 +74,7 @@ const vn=n=>Math.round(n).toLocaleString('vi-VN');
 const $=id=>document.getElementById(id);
 const au=(fn,...a)=>{try{window.SFX&&SFX[fn](...a)}catch(e){}};
 
+const HINT={on:store.get('daosau:hint')!==false};
 const stage=$('stage'),shaftEl=$('shaft');
 let G=null,timerId=null;
 
@@ -137,12 +180,34 @@ function ask(){
  show(`<div class="meta"><span>Câu ${G.i+1}/${G.n} · ${esc(p.c)}${G.mode==='daily'?' · Ngày #'+G.day:''}</span><span id="sec">${TIME} giây</span></div>
  <div class="timer" id="tm"><i id="bar"></i></div>
  <div class="qrow"><span id="face">${E('think','🤔')}</span><h2 class="q">${esc(p.q)}</h2></div>
- <form id="f" autocomplete="off"><input id="inp" aria-label="Đáp án của bạn" placeholder="Gõ đáp án rồi nhấn Enter" maxlength="60"><button class="b" type="submit">Đào!</button></form>
+ <form id="f" autocomplete="off"><div class="ac"><input id="inp" aria-label="Đáp án của bạn" placeholder="${HINT.on?'Gõ đáp án hoặc chọn gợi ý':'Gõ đáp án rồi nhấn Enter'}" maxlength="60" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" autocapitalize="off" autocorrect="off" spellcheck="false"><ul id="sug" class="sug" role="listbox" aria-label="Gợi ý đáp án" hidden></ul></div><button class="b" type="submit">Đào!</button></form>
  <div class="msg" id="msg"></div>
  <div class="btns"><button class="b alt" id="skip" type="button">Bỏ qua câu này</button></div>`);
  const inp=$('inp');inp.focus();
- $('f').onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;const hit=look(p,v);
+ const submit=()=>{const v=inp.value.trim();if(!v)return;closeSug();const hit=look(p,v);
   if(hit)finish(v,hit);else{$('msg').textContent='“'+v+'” chưa có trong mỏ đáp án. Thử từ khác!';inp.classList.remove('shake');void inp.offsetWidth;au('play','wrong');inp.classList.add('shake','bad');setTimeout(()=>inp.classList.remove('bad'),600);inp.select()}};
+ $('f').onsubmit=e=>{e.preventDefault();submit()};
+ // Gợi ý: gõ tới đâu lọc tới đó (gộp các lần gõ trong cùng một khung hình), mũi tên để chọn, Enter hoặc bấm để nộp.
+ const ul=$('sug');let res=[],act=-1,raf=0,lastQ=null;
+ const setAct=i=>{if(act>=0&&ul.children[act])ul.children[act].setAttribute('aria-selected','false');act=i;
+  if(i>=0&&ul.children[i]){ul.children[i].setAttribute('aria-selected','true');ul.children[i].scrollIntoView({block:'nearest'});inp.setAttribute('aria-activedescendant','sg'+i)}else inp.removeAttribute('aria-activedescendant')};
+ function closeSug(){cancelAnimationFrame(raf);raf=0;res=[];act=-1;lastQ=null;ul.hidden=true;ul.innerHTML='';inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant')}
+ const refresh=()=>{raf=0;if(!inp.isConnected)return;const v=inp.value;if(!HINT.on||!v.trim())return closeSug();if(v===lastQ)return;lastQ=v;
+  res=suggest(p,v);act=-1;inp.removeAttribute('aria-activedescendant');
+  if(!res.length){ul.hidden=true;ul.innerHTML='';inp.setAttribute('aria-expanded','false');return}
+  ul.innerHTML=res.map(sugHTML).join('');ul.hidden=false;inp.setAttribute('aria-expanded','true')};
+ const later=()=>{if(!raf)raf=requestAnimationFrame(refresh)};
+ const choose=i=>{const r=res[i];if(!r)return;inp.value=r.a.n;au('play','click');submit()};
+ inp.addEventListener('input',later);
+ inp.addEventListener('focus',()=>{lastQ=null;later()});
+ inp.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==inp)closeSug()},120));
+ inp.addEventListener('keydown',e=>{if(ul.hidden||!res.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=res.length;setAct(e.key==='ArrowDown'?(act+1)%n:(act<=0?n-1:act-1))}
+  else if(e.key==='Enter'&&act>=0){e.preventDefault();choose(act)}
+  else if(e.key==='Escape'){e.preventDefault();closeSug()}});
+ ul.addEventListener('pointerdown',e=>e.preventDefault());
+ ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li)choose(+li.dataset.i)});
+ ul.addEventListener('pointermove',e=>{const li=e.target.closest('li');if(li&&+li.dataset.i!==act)setAct(+li.dataset.i)});
  $('skip').onclick=()=>finish('',null);
  const t0=Date.now();let scared=false,lastSec=TIME;stop();
  timerId=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);const b=$('bar');if(!b)return stop();
@@ -181,6 +246,9 @@ function results(r){
  $('fr').onclick=topics}
 $('home').onclick=home;
 // ---------- Âm thanh: nút bật/tắt, mở khóa sau lần bấm đầu tiên, tiếng bấm nút ----------
+function paintHint(){const b=$('tgHint');b.setAttribute('aria-pressed',HINT.on);b.classList.toggle('off',!HINT.on);b.title=HINT.on?'Đang bật gợi ý khi gõ':'Đang tắt gợi ý khi gõ'}
+$('tgHint').onclick=()=>{HINT.on=!HINT.on;store.set('daosau:hint',HINT.on);paintHint();const i=$('inp');if(i){i.placeholder=HINT.on?'Gõ đáp án hoặc chọn gợi ý':'Gõ đáp án rồi nhấn Enter';i.dispatchEvent(new Event('focus'));i.focus()}};
+paintHint();
 function paintAudio(){const S2=window.SFX;if(!S2)return;[['tgSfx',S2.sfx],['tgMusic',S2.music]].forEach(([id,on])=>{const b=$(id);b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)})}
 if(window.SFX){$('tgSfx').onclick=()=>{SFX.setSfx(!SFX.sfx);paintAudio()};$('tgMusic').onclick=()=>{SFX.setMusic(!SFX.music);paintAudio()};paintAudio();
  const unlock=()=>{SFX.unlock();removeEventListener('pointerdown',unlock,true);removeEventListener('keydown',unlock,true)};

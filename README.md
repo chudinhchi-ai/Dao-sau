@@ -39,6 +39,17 @@ Trong `js/data.js`, chép một dòng rồi sửa:
 - `t` phải có đúng 6 chuỗi, theo thứ tự Đất thịt → Có một không hai.
 - Dấu phẩy ngăn các đáp án. Dấu `|` ngăn các cách viết khác nhau của cùng một đáp án, ví dụ `dứa|thơm|khóm`.
 
+## Gợi ý khi gõ
+
+Khi người chơi gõ từ 2 ký tự trở lên, ô trả lời hiện tối đa 6 đáp án có trong kho của câu đó. Bấm (hoặc chạm) vào một gợi ý là nộp luôn. Trên bàn phím, dùng mũi tên lên/xuống để chọn, Enter để nộp, Esc để đóng.
+
+- Tìm không cần dấu và hiểu các tiền tố như "đàn", "thành phố": gõ `dan bau` vẫn ra "Đàn bầu".
+- Gõ sai vài chữ vẫn ra (từ 4 ký tự trở lên, chữ cái đầu phải đúng): `stoikov` ra "Stoichkov", `enstein` ra "Einstein".
+- Gõ có dấu thì tên đúng dấu được xếp trước: gõ `hà` thì "Hà Anh Tuấn" đứng trước "Hiếu Thứ Hai".
+- Gợi ý không cho biết độ hiếm. Đáp án phổ biến hơn đứng trước khi mức khớp ngang nhau.
+- Nút bóng đèn trên thanh tiêu đề bật/tắt gợi ý; game nhớ lựa chọn trong trình duyệt.
+- Phần code nằm trong mục "Gợi ý khi gõ" của `js/game.js` (hàm `suggest`). Chỉ mục của mỗi câu chỉ dựng một lần, lần đầu câu đó được hỏi.
+
 ## Thêm emoji động khác
 
 Emoji lấy từ Noto Animated Emoji: https://googlefonts.github.io/noto-emoji-animation/

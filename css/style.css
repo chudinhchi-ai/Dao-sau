@@ -61,8 +61,8 @@ main{display:grid;grid-template-columns:minmax(0,clamp(96px,24vw,280px)) minmax(
 .timer i{display:block;height:100%;background:linear-gradient(90deg,#f2b632,#ffd36b,#f2b632);background-size:200% 100%;width:100%;animation:sheen 1.2s linear infinite}
 .timer.low{animation:pulse .5s ease-in-out infinite alternate}
 .timer.low i{background:var(--red)}
-form{display:flex;gap:10px;flex-wrap:wrap}
-input{flex:1 1 220px;min-height:54px;font:inherit;font-size:20px;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:#120b07;color:var(--ink);transition:border-color .2s}
+form{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:5}
+input{width:100%;box-sizing:border-box;min-height:54px;font:inherit;font-size:20px;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:#120b07;color:var(--ink);transition:border-color .2s}
 input.bad{border-color:var(--red)}
 .msg{min-height:26px;font-weight:600;color:var(--red)}
 .shake{animation:sh .35s}
@@ -133,3 +133,15 @@ main.quake{animation:quake .45s steps(6,end)}
 @keyframes drop{from{transform:translate(-50%,-180%)}to{transform:translate(-50%,0)}}
 @keyframes lift{to{transform:translate(-50%,-180%);opacity:0}}
 @media(max-width:600px){.board{top:66px}.plank{padding:10px 18px 10px 12px;gap:10px}.plank b{font-size:38px}.plank .emo{width:48px;height:48px}}
+
+/* Gợi ý khi gõ */
+.ac{position:relative;flex:1 1 220px;min-width:0}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:0 12px 28px #000a;max-height:min(312px,46vh);overflow-y:auto;overscroll-behavior:contain;animation:sugIn .14s ease-out}
+.sug[hidden]{display:none}
+.sug li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:17px;-webkit-tap-highlight-color:transparent}
+.sug li[aria-selected=true]{background:#4a3222;outline:2px solid var(--gold);outline-offset:-2px}
+.sug li span{min-width:0;overflow-wrap:anywhere}
+.sug li small{flex:none;max-width:45%;color:var(--mute);font-size:13px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug mark{background:none;color:var(--gold);font-weight:700}
+@keyframes sugIn{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.sug{animation:none}}
